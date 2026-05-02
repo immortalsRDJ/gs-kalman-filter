@@ -1,0 +1,33 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+
+# BibTeX / biblatex
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+
+# Beamer
+*.nav
+*.snm
+*.vrb
+
+# latexmk / minted / others
+*.xdv
+*.figlist
+*.makefile
+*.pyg
+_minted-*/
