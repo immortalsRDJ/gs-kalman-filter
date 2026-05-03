@@ -29,6 +29,10 @@
 \usepackage[authoryear,round]{natbib}
 \bibliographystyle{plainnat}
 
+% --- Figure / table loading ---
+\graphicspath{{../output/figures/}}
+\newcommand{\placeholdergraphic}[1]{\includegraphics[width=0.95\linewidth]{#1}}
+
 
 \usepackage{setspace}
 \setstretch{1.1}
@@ -110,9 +114,9 @@ the variance of noise-trader demand. We compare a vanilla Kalman filter
 (constant $R$) against a one-state GS-Kalman benchmark with constant
 structural noise-trader variance, and then extend the framework to a
 two-state model in which a persistent latent noise-trading intensity
-generates time variation in price informativeness. Monthly U.S.\ data are
-used both for estimation and for external validation of the latent noise
-state using recession episodes.
+generates time variation in price informativeness. Monthly U.S.\ data over
+1985:01--2023:06 ($T = 462$) are used both for estimation and for external
+validation of the latent noise state using recession episodes.
 
 \medskip
 \noindent\textbf{Keywords:} Grossman--Stiglitz; Kalman filter; noisy
@@ -176,7 +180,7 @@ measurement variance is disciplined by GS theory, and a two-state extension
 in which a persistent latent state drives the volatility of noise-trader
 demand. \Cref{sec:kalman} states the Kalman recursions and likelihood for
 all three specifications. \Cref{sec:data,sec:estimation} describe the
-monthly U.S.\ data over 1950--2024 and the calibration and maximum-likelihood
+monthly U.S.\ data over 1985:01--2023:06 and the calibration and maximum-likelihood
 strategy. \Cref{sec:results} reports the empirical results and model
 comparisons via log-likelihood, AIC, and BIC, and \Cref{sec:discussion}
 discusses limitations before the paper concludes.
@@ -497,17 +501,19 @@ structural primitives into price informativeness.
 \section{Data}
 \label{sec:data}
 
-All series are at the monthly frequency over 1950:01--2024:12 (75 years,
-$T \approx 900$ observations). The headline observable $p_t$ is the log of
-the S\&P 500 price--dividend ratio from \citet{shiller2015irrational}'s
+All series are at the monthly frequency over 1985:01--2023:06 ($T = 462$
+observations). The sample is bounded below by the start of Yahoo's
+\texttt{\^{}GSPC} monthly volume history and above by the latest dividend
+observation in Shiller's spreadsheet. The headline observable $p_t$ is the
+log of the S\&P 500 price--dividend ratio from \citet{shiller2015irrational}'s
 online database. The fundamental proxy $f_t$ is real dividend growth from
-the same source. The noise-activity proxy $q_t$ is NYSE turnover (with the
-Baker--Wurgler sentiment index of \citet{baker2006investor} used as a
-robustness check). The riskless rate $R_f$ is the 3-month T-bill rate from
-FRED (\texttt{TB3MS}). The NBER recession dummy (\texttt{USREC}) is used for
-external validation and recession shading in plots; a VIX-based threshold
-(\texttt{VIXCLS} $> 25$, available from 1990) is used in a robustness
-exercise with exogenous high-noise regimes.
+the same source. The noise-activity proxy $q_t$ is log S\&P 500 monthly
+trading volume from Yahoo Finance (\texttt{\^{}GSPC}), demeaned. The riskless
+rate $R_f$ is the 3-month T-bill rate from FRED (\texttt{TB3MS}). The NBER
+recession dummy (\texttt{USREC}) is used for external validation and
+recession shading in plots; a VIX-based threshold (\texttt{VIXCLS} $> 25$,
+available from 1990) is used in a robustness exercise with exogenous
+high-noise regimes.
 \Cref{tab:data} summarizes.
 
 \begin{table}[H]
@@ -518,7 +524,7 @@ exercise with exogenous high-noise regimes.
     \midrule
     $p_t$ & log S\&P 500 price--dividend ratio & Shiller \texttt{ie\_data.xls} \\
     $f_t$ & real dividend growth & Shiller \texttt{ie\_data.xls} \\
-    $q_t$ & NYSE turnover (volume / shares outstanding) & CRSP / Yahoo Finance \\
+    $q_t$ & log S\&P 500 monthly volume (demeaned) & Yahoo Finance \texttt{\^{}GSPC} \\
     $R_f$ & 3-month T-bill rate & FRED \texttt{TB3MS} \\
     Recessions & NBER recession dummy (validation / shading) & FRED \texttt{USREC} \\
     High-noise proxy (alt.) & VIX $> 25$ (robustness only) & FRED \texttt{VIXCLS} \\
@@ -574,7 +580,7 @@ estimation pipeline is complete.
 \begin{figure}[H]
   \centering
   \placeholdergraphic{fig1_price.pdf}
-  \caption{Log S\&P 500 price--dividend ratio, 1950:01--2024:12, with NBER
+  \caption{Log S\&P 500 price--dividend ratio, 1985:01--2023:06, with NBER
     recessions shaded. Establishes the empirical object of study and the
     crisis vs.\ normal contrast we will exploit.}
   \label{fig:price}
@@ -632,35 +638,19 @@ specifications.
 
 \begin{table}[H]
   \centering
-  \begin{tabularx}{\linewidth}{l c c c c}
-    \toprule
-    Specification & \# params & $\log L$ & AIC & BIC \\
-    \midrule
-    Vanilla Kalman (constant $R$, estimated)              & 3 & --- & --- & --- \\
-    One-state GS-Kalman (constant $\sigma_z^2$)           & 2 & --- & --- & --- \\
-    Two-state GS-Kalman ($n_t$ drives $\sigma_{z,t}^2$)   & 6 & --- & --- & --- \\
-    Regime GS-Kalman (recession-based, robustness)        & 2 & --- & --- & --- \\
-    \bottomrule
-  \end{tabularx}
-  \caption{Model comparison across specifications. Numbers to be filled in
-    upon estimation.}
+  \input{../output/tables/tab_modelcomp.tex}
+  \caption{Model comparison across specifications. Estimated by maximum
+    likelihood with bounded $\rho_v\!\in\![0.9,0.999]$ and
+    $\sigma_\xi^2\!\geq\!0.01\,\widehat{\var}(p)$.}
   \label{tab:modelcomp}
 \end{table}
 
 \begin{table}[H]
   \centering
-  \begin{tabularx}{\linewidth}{l c c}
-    \toprule
-    Statistic & Recessions & Expansions \\
-    \midrule
-    Average filtered $n_t$ & --- & --- \\
-    Average GS-implied $R_t$ & --- & --- \\
-    Average Kalman gain $K_t$ & --- & --- \\
-    \bottomrule
-  \end{tabularx}
+  \input{../output/tables/tab_recession_validation.tex}
   \caption{External validation: average latent noise-trading intensity,
-    GS-implied measurement variance, and Kalman gain during recessions and
-    expansions.}
+    GS-implied measurement variance, and Kalman gain during NBER recessions
+    versus expansions, computed from the two-state GS-Kalman fit.}
   \label{tab:recession_validation}
 \end{table}
 

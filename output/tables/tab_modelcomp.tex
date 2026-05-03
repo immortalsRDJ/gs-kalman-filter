@@ -1,0 +1,9 @@
+\begin{tabular}{lcccc}
+\toprule
+Specification & \# params & $\log L$ & AIC & BIC \\
+\midrule
+Vanilla Kalman (constant $R$, estimated) & 3 & 851.97 & -1697.95 & -1685.54 \\
+One-state GS-Kalman (constant $\sigma_z^2$) & 2 & 462.95 & -921.91 & -913.64 \\
+Two-state GS-Kalman ($n_t$ drives $\sigma_{z,t}^2$) & 7 & 1286.65 & -2559.30 & -2530.35 \\
+\bottomrule
+\end{tabular}
