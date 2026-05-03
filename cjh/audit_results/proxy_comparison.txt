@@ -1,0 +1,4 @@
+proxy comparison check
+Overlapping observations: 401
+Correlation (CRSP centered vs Yahoo centered): 0.9060
+Interpretation: high consistency, CRSP improves structural validity
