@@ -1,0 +1,4 @@
+Correlation: 0.9059
+Std ratio: 0.8421
+Observations: 402
+Conclusion: CRSP replacement is strongly supported.
