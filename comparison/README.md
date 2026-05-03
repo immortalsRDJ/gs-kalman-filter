@@ -18,6 +18,7 @@ python -B comparison/run_comparison.py
 
 ## Outputs
 
+- `CRSP_vs_Yahoo_summary.pdf`
 - `outputs/qt_crsp_vs_yahoo.csv`
 - `outputs/qt_comparison_overlay.pdf`
 - `outputs/qt_scatter.pdf`
