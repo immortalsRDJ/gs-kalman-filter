@@ -1,0 +1,738 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages ----------
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\newtheorem*{remark*}{Remark}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Latin Modern Mono}
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[authoryear,round]{natbib}
+\bibliographystyle{plainnat}
+\newcommand{\Cref}[1]{\autoref{#1}}
+
+% --- Figure / table loading ---
+\graphicspath{{../output/figures/}}
+\newcommand{\placeholdergraphic}[1]{\includegraphics[width=0.95\linewidth]{#1}}
+
+
+\renewcommand{\baselinestretch}{1.1}\normalsize
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+
+% ---------- Theorem Environments ----------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{problem}{Problem}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------- Custom Commands ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\var}{\text{Var}}
+\newcommand{\eps}{\varepsilon}
+
+% ---------- Header Info ----------
+\newcommand{\coursename}{Computation Dynamics}
+\newcommand{\assignment}{Filtering Latent Fundamentals from a Sequence of
+Static Rational Expectation Equilibria}
+\newcommand{\name}{Jinyang Huang, Yangyang (Claire) Meng, Jiahui Chen}
+\newcommand{\duedate}{\today}
+
+\pagestyle{plain}
+
+% ---------- Document ----------
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries \assignment \par}
+  \vspace{1.2em}
+  {\large \name\par}
+  \vspace{0.4em}
+  {\normalsize \duedate\par}
+\end{center}
+
+\vspace{0.6em}
+
+\begin{abstract}
+\noindent
+We study how much of observed stock-price variation can be attributed to a
+persistent latent fundamental versus a noise-trading component, by combining
+the Grossman--Stiglitz (GS) noisy rational-expectations equilibrium with a
+Kalman filter. To stay tractable, we treat each period as a one-shot static
+GS economy whose equilibrium price is a noisy linear signal of the period's
+fundamental, and we assume that the
+fundamental follows an AR(1) across periods. The GS equilibrium pins down the
+filter's measurement equation as a function of deep structural parameters and
+the variance of noise-trader demand. We compare a vanilla Kalman filter
+(constant $R$) against a one-state GS-Kalman benchmark with constant
+structural noise-trader variance, and then extend the framework to a
+two-state model in which a persistent latent noise-trading intensity
+generates time variation in price informativeness. Monthly U.S.\ data over
+1985:01--2023:06 ($T = 462$) are used both for estimation and for external
+validation of the latent noise state using recession episodes.
+
+\medskip
+\noindent\textbf{Keywords:} Grossman--Stiglitz; Kalman filter; noisy
+rational expectations; noise trading.
+
+\smallskip
+\noindent\textbf{JEL Classification:} G12, G14, D82, C32, C11.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+A long-standing question in asset pricing is how to decompose observed price movements into a fundamental component reflecting expected cash flows and a non-fundamental component reflecting sentiment, liquidity, or noise trading. \citet{shiller1981do} first documented that stock
+prices appear far more volatile than would be justified by subsequent
+movements in dividends, opening a decades-long debate about how much of
+price variation is fundamental and how much is not. The canonical theoretical
+framework for thinking about this question is the noisy rational-expectations
+equilibrium of \citet{grossman1980impossibility}, in which prices aggregate
+dispersed private information but, in the presence of noise traders, are
+not fully revealing. Equilibrium prices in that model are linear noisy
+signals of the fundamental, with informativeness governed by deep parameters
+such as the share of informed traders, their risk aversion, and the variance
+of noise-trader demand.
+
+The original Grossman--Stiglitz (GS) model is static. Extending it to a dynamic setting requires jointly modeling agents' learning, decisions, and price formation over time, which is generally tractable only under strong assumptions such as continuous time, CARA preferences, and Gaussian shocks \citep{wang1993model,vayanos2012liquidity}.
+
+To keep the analysis simple and tractable, we adopt a deliberate simplification. We treat each period as an independent static GS economy, so agents do not form intertemporal forecasts within the model. On top of this, we introduce an econometrician who assumes that the latent fundamental $v_t$ follows an AR(1) process across periods. The static GS equilibrium in period $t$ yields an equilibrium price $p_t$ that, once de-meaned and rescaled, can be interpreted as a linear noisy signal of $v_t$. Importantly, the noise variance $R_t$ is determined by the GS equilibrium rather than chosen freely. We then apply the Kalman filter \citep{kalman1960new,hamilton1994time} to recover the latent path $\{v_t\}$ from the observed price series $\{p_t\}$.
+
+The key empirical implication is that when noise-trader demand is more
+volatile, the GS solution changes the implied informativeness of prices and
+hence the weight the filter places on the price signal. In the benchmark
+one-state model, this asks whether the GS structure usefully disciplines the
+measurement equation relative to a vanilla constant-$R$ Kalman filter. In the
+two-state extension, a persistent latent noise-trading intensity generates
+endogenous time variation in price informativeness.
+
+Our paper sits at the intersection of three strands of literature. The
+CARA--Gaussian noisy rational-expectations framework underlying our
+within-period model originates with \citet{grossman1980impossibility} and
+\citet{hellwig1980aggregation}, with related foundations in
+\citet{diamond1981information} and \citet{admati1985noisy}; the dynamic,
+forward-looking extensions developed by \citet{wang1993model} and
+\citet{vayanos2012liquidity} solve the full equilibrium fixed point we
+deliberately step back from. The empirical state-space tradition we draw
+on goes back to \citet{shiller1981do} and \citet{campbell1988dividend},
+with the methodological toolkit codified by \citet{hamilton1994time} and
+\citet{durbin2012time}; we differ from this literature by letting $R_t$ be
+pinned down by GS theory rather than fitted as a free parameter in the
+one-state benchmark. Finally, the view that prices contain a
+non-fundamental noise-trading component---together with empirical evidence
+on deteriorating market quality during crises \citep{black1986noise,
+delong1990noise,baker2006investor,brunnermeier2009market}---motivates the
+latent noise-trading intensity state introduced in our two-state extension.
+
+The remainder of the paper proceeds as follows. \Cref{sec:gs} develops the
+static GS economy and solves numerically for its equilibrium price
+coefficients. \Cref{sec:ssform} stacks the per-period equilibria into a
+state-space model with an AR(1) latent fundamental, presenting in turn a
+vanilla constant-$R$ benchmark, a one-state GS-Kalman benchmark whose
+measurement variance is disciplined by GS theory, and a two-state extension
+in which a persistent latent state drives the volatility of noise-trader
+demand. \Cref{sec:kalman} states the Kalman recursions and likelihood for
+all three specifications. Sections~\ref{sec:data} and~\ref{sec:estimation}
+describe the monthly U.S.\ data over 1985:01--2023:06 and the calibration and
+maximum-likelihood strategy. \Cref{sec:results} reports the empirical results and model
+comparisons via log-likelihood, AIC, and BIC, and \Cref{sec:discussion}
+discusses limitations before the paper concludes.
+
+
+
+\section{The static Grossman--Stiglitz economy in period $t$}
+\label{sec:gs}
+
+We adopt the standard CARA--normal noisy rational-expectations setup of
+\citet{grossman1980impossibility} and \citet{hellwig1980aggregation},
+indexed by $t$ but solved as a one-shot game.
+
+\subsection{Assets and agents}
+
+There is a riskless asset with gross return $R_f$ and a risky asset with
+random payoff
+\begin{equation}
+  \tilde{f}_t = v_t + \tilde{\eps}_t,
+  \qquad \tilde{\eps}_t \sim \mathcal{N}(0,\sigma_\eps^2),
+  \label{eq:payoff}
+\end{equation}
+where $v_t$ is the latent fundamental for period $t$.
+
+A unit mass of agents holds CARA utility with risk aversion $\gamma$.
+A fraction $\lambda \in (0,1)$ are \emph{informed} and observe a private
+signal
+\begin{equation}
+  s_{i,t} = v_t + \eta_{i,t},
+  \qquad \eta_{i,t} \sim \mathcal{N}(0,\sigma_\eta^2),
+  \label{eq:privsig}
+\end{equation}
+i.i.d.\ across $i$. The remaining $1-\lambda$ fraction are
+\emph{uninformed}. Both groups observe the equilibrium price $p_t$. Noise
+traders submit a random net demand
+\begin{equation}
+  \tilde{z}_t \sim \mathcal{N}(0,\sigma_{z,t}^2),
+  \label{eq:noise}
+\end{equation}
+whose variance $\sigma_{z,t}^2$ governs how informative prices are about the
+latent fundamental. In the one-state GS benchmark we set
+$\sigma_{z,t}^2 \equiv \sigma_z^2$ constant; in the two-state extension below
+we allow $\sigma_{z,t}^2$ to depend on a latent noise-trading intensity state.
+
+Within period $t$, agents take a Gaussian prior
+$v_t \sim \mathcal{N}(\bar{v}_t, \sigma_{v,t}^2)$. Across periods, the
+econometrician will replace this prior with the Kalman-predicted prior
+$v_t \mid \mathcal{F}_{t-1}$.
+
+\subsection{Linear-price conjecture and posteriors}
+
+Conjecture
+\begin{equation}
+  p_t = \alpha_{0,t} + \alpha_{v,t}\, v_t + \alpha_{z,t}\, \tilde{z}_t.
+  \label{eq:price_conj}
+\end{equation}
+From $p_t$, agents extract the price-implied signal
+\begin{equation}
+  \tilde{p}_t \;\equiv\; \frac{p_t - \alpha_{0,t}}{\alpha_{v,t}}
+  \;=\; v_t + \frac{\alpha_{z,t}}{\alpha_{v,t}}\,\tilde{z}_t,
+\end{equation}
+which is a noisy signal of $v_t$ with precision
+\begin{equation}
+  \tau_{p,t} \;=\; \frac{\alpha_{v,t}^{2}}{\alpha_{z,t}^{2}\, \sigma_{z,t}^{2}}.
+  \label{eq:tau_p}
+\end{equation}
+
+Define precisions $\tau_{v,t} = 1/\sigma_{v,t}^2$, $\tau_\eta = 1/\sigma_\eta^2$,
+and $\tau_\eps = 1/\sigma_\eps^2$. Standard Bayesian updating with Gaussian
+signals delivers the informed posterior
+\begin{align}
+  \E[v_t \mid s_{i,t}, p_t]
+  &= \frac{\tau_{v,t}\,\bar{v}_t + \tau_\eta\, s_{i,t} + \tau_{p,t}\, \tilde{p}_t}
+         {\tau_{v,t} + \tau_\eta + \tau_{p,t}},
+  \label{eq:postI_mean}\\
+  \var[v_t \mid s_{i,t}, p_t]
+  &= \frac{1}{\tau_{v,t} + \tau_\eta + \tau_{p,t}}
+  \;\equiv\; \Sigma^{I}_t,
+\end{align}
+and the uninformed posterior
+\begin{align}
+  \E[v_t \mid p_t] &= \frac{\tau_{v,t}\,\bar{v}_t + \tau_{p,t}\, \tilde{p}_t}
+         {\tau_{v,t} + \tau_{p,t}},
+  &
+  \var[v_t \mid p_t] &= \frac{1}{\tau_{v,t} + \tau_{p,t}}
+  \equiv \Sigma^{U}_t.
+\end{align}
+
+\subsection{Demands, market clearing, and equilibrium}
+
+CARA utility plus Gaussian payoff implies linear demand in the posterior
+mean. Letting $\E^{I}_{i,t} \equiv \E[\tilde{f}_t \mid s_{i,t}, p_t]$ and
+similarly $\E^{U}_t$,
+\begin{equation}
+  x^{I}_{i,t} = \frac{\E^{I}_{i,t} - R_f\, p_t}
+                     {\gamma\,(\Sigma^{I}_t + \sigma_\eps^2)},
+  \qquad
+  x^{U}_{t} = \frac{\E^{U}_{t} - R_f\, p_t}
+                     {\gamma\,(\Sigma^{U}_t + \sigma_\eps^2)}.
+  \label{eq:demands}
+\end{equation}
+
+Market clearing (zero net supply for simplicity) reads
+\begin{equation}
+  \lambda \int x^{I}_{i,t}\, di
+  \;+\; (1-\lambda)\, x^{U}_{t}
+  \;+\; \tilde{z}_t \;=\; 0.
+  \label{eq:mc}
+\end{equation}
+
+Substituting~\eqref{eq:postI_mean}--\eqref{eq:demands} into~\eqref{eq:mc} and
+matching coefficients on $v_t$ and $\tilde{z}_t$ in the conjectured
+price~\eqref{eq:price_conj} yields closed-form expressions for
+$\alpha_{v,t}$ and $\alpha_{z,t}$ in terms of the deep parameters
+$\{\gamma, \lambda, \sigma_\eps, \sigma_\eta, \sigma_{z,t}, \sigma_{v,t}, R_f\}$
+and the price-implied precision $\tau_{p,t}$:
+\begin{equation}
+  \alpha_{z,t}
+  = \frac{1}{\dfrac{\lambda}{\Sigma^{I}_t+\sigma_\eps^2}
+       + \dfrac{1-\lambda}{\Sigma^{U}_t+\sigma_\eps^2}},
+  \qquad
+  \alpha_{v,t}
+  = \alpha_{z,t} \cdot
+    \frac{\lambda\,\tau_\eta + \big(\lambda + (1-\lambda)\,\Sigma^{U}_t/\Sigma^{I}_t\big)\,\tau_{p,t} + \tau_{v,t}}
+         {R_f}.
+  \label{eq:alpha_closed}
+\end{equation}
+
+Equation~\eqref{eq:tau_p} together with~\eqref{eq:alpha_closed} forms a
+one-dimensional fixed point in $\tau_{p,t}$, since $\Sigma^{I}_t, \Sigma^{U}_t$
+also depend on $\tau_{p,t}$. We solve it numerically each period via Brent's
+method.
+
+\begin{remark}
+The dependence of $\alpha_{v,t}, \alpha_{z,t}$ on $\sigma_{z,t}^2$ is what
+makes the GS structure ``do work'': time variation in $\sigma_{z,t}^2$
+propagates through the equilibrium price coefficients to the filter's
+observation noise in the state-space representation defined below. In the
+one-state benchmark this channel is disciplined by a constant structural
+$\sigma_z^2$; in the two-state extension it is driven by latent
+noise-trading intensity.
+\end{remark}
+
+\section{Stacking across time: state-space form}
+\label{sec:ssform}
+
+The econometrician imposes persistence on the latent fundamental that the
+within-period agents do not see:
+\begin{equation}
+  v_{t+1} = \rho_v\, v_t + \xi_{t+1},
+  \qquad \xi_{t+1} \sim \mathcal{N}(0,\sigma_\xi^2).
+  \label{eq:transition}
+\end{equation}
+
+\subsection{Vanilla Kalman benchmark}
+\label{sec:benchmark}
+
+The most reduced-form benchmark is a one-state linear-Gaussian model with
+constant observation-noise variance estimated directly from the data:
+\begin{equation}
+  \begin{aligned}
+    v_{t+1} &= \rho_v\, v_t + \xi_{t+1}, & \xi_{t+1} &\sim \mathcal{N}(0,\sigma_\xi^2), \\
+    y_t &= v_t + u_t, & u_t &\sim \mathcal{N}(0,R).
+  \end{aligned}
+  \label{eq:ssbench_vanilla}
+\end{equation}
+Its parameter vector is $\theta^{V} = (\rho_v, \sigma_\xi^2, R)$.
+
+\subsection{One-state GS-Kalman benchmark}
+\label{sec:gs_benchmark}
+
+From the static GS, the equilibrium price (after demeaning) satisfies
+$p_t - \alpha_{0,t} = \alpha_{v,t}\, v_t + \alpha_{z,t}\, \tilde{z}_t$. Define
+the rescaled observable
+\begin{equation}
+  y_t \;\equiv\; \frac{p_t - \alpha_{0,t}}{\alpha_{v,t}}
+       \;=\; v_t \;+\; u_t,
+  \qquad
+  u_t \;\equiv\; \frac{\alpha_{z,t}}{\alpha_{v,t}}\,\tilde{z}_t,
+  \qquad
+  u_t \sim \mathcal{N}\!\left(0,\, R_t^{GS}\right),
+\end{equation}
+with the GS-implied observation variance
+\begin{equation}
+  R_t^{GS} \;=\; \left(\frac{\alpha_{z,t}}{\alpha_{v,t}}\right)^{2}\sigma_{z}^{2},
+  \label{eq:Rt_gs}
+\end{equation}
+where the one-state benchmark imposes $\sigma_{z,t}^2 \equiv \sigma_z^2$
+constant. Even with constant $\sigma_z^2$, the implied $R_t^{GS}$ may move
+over time because the equilibrium coefficients depend on the time-$t$ prior
+precision inherited from the filtering problem.
+
+The one-state GS-Kalman benchmark is therefore
+\begin{equation}
+  \begin{aligned}
+    v_{t+1} &= \rho_v\, v_t + \xi_{t+1}, & \xi_{t+1} &\sim \mathcal{N}(0,\sigma_\xi^2), \\
+    y_t &= v_t + u_t, & u_t &\sim \mathcal{N}(0,R_t^{GS}).
+  \end{aligned}
+  \label{eq:ssbench_gs}
+\end{equation}
+Relative to \eqref{eq:ssbench_vanilla}, the measurement variance is not a
+free constant. It is disciplined by the static GS solution and the calibrated
+primitives $\{\gamma,\lambda,\sigma_\eps,\sigma_\eta,\sigma_z,R_f\}$.
+
+\subsection{Two-state GS-Kalman extension}
+\label{sec:ssform_twostate}
+
+The final specification augments the one-state GS benchmark with a persistent
+latent noise-trading intensity state $n_t$ that drives $\sigma_{z,t}^2$ and
+hence the informativeness of prices. This is the main source of endogenous
+time variation in price informativeness, not an exogenous recession-based
+regime rule. We add
+\begin{equation}
+  n_{t+1} = \rho_n\, n_t + \zeta_{t+1},
+  \qquad \zeta_{t+1} \sim \mathcal{N}(0,\sigma_\zeta^{2}),
+  \qquad
+  \sigma_{z,t}^{2} = \sigma_{z,0}^{2}\, e^{n_t},
+  \label{eq:nstate}
+\end{equation}
+so $n_t$ is a log-volatility of noise demand. We add a noise-activity proxy
+(volume / turnover / sentiment index) $q_t$ as a second observable, with
+linear loading on $n_t$:
+\begin{equation}
+  q_t = a_q + b_q\, n_t + \omega_t,
+  \qquad \omega_t \sim \mathcal{N}(0,\sigma_q^{2}).
+\end{equation}
+
+The augmented state $x_t = (v_t, n_t)^{\top}$ satisfies
+\begin{equation}
+  x_{t+1} = A\, x_t + w_{t+1},
+  \quad
+  A = \begin{pmatrix} \rho_v & 0 \\ 0 & \rho_n \end{pmatrix},
+  \quad
+  \var(w_t) = \begin{pmatrix} \sigma_\xi^2 & 0 \\ 0 & \sigma_\zeta^2 \end{pmatrix},
+\end{equation}
+with observation equation
+\begin{equation}
+  \begin{pmatrix} y_t \\ q_t \end{pmatrix}
+  =
+  \begin{pmatrix} \alpha_{0,t} \\ a_q \end{pmatrix}
+  +
+  \underbrace{\begin{pmatrix} 1 & 0 \\ 0 & b_q \end{pmatrix}}_{H}
+  x_t
+  +
+  \begin{pmatrix} u_t \\ \omega_t \end{pmatrix},
+  \quad
+  \var\!\begin{pmatrix} u_t \\ \omega_t \end{pmatrix}
+  = \begin{pmatrix} R_t^{GS}(n_t) & 0 \\ 0 & \sigma_q^{2} \end{pmatrix}.
+\end{equation}
+where
+\begin{equation}
+  R_t^{GS}(n_t)
+  =
+  \left(\frac{\alpha_{z,t}}{\alpha_{v,t}}\right)^2 \sigma_{z,0}^2 e^{n_t}.
+\end{equation}
+
+Because the GS-implied observation variance now depends on the unknown state
+$n_t$, the system is nonlinear. We adopt a pragmatic two-step quasi-procedure:
+filter $n_t$ first using $q_t$ alone, plug $\hat{n}_{t \mid t}$ into
+$R_t^{GS}(n_t)$, then filter $v_t$ using $y_t$. An extended Kalman filter
+(linearizing $R_t^{GS}(n_t)$ around $\hat{n}_{t \mid t-1}$) is run as a
+robustness check.
+
+\section{Kalman filter implementation}
+\label{sec:kalman}
+
+We run the standard Kalman recursion for all three specifications. The state
+equation is always \eqref{eq:transition}; what changes across models is the
+measurement variance.
+
+\paragraph{Predict.}
+\begin{equation}
+  \hat{v}_{t \mid t-1} = \rho_v\, \hat{v}_{t-1 \mid t-1},
+  \qquad
+  P_{t \mid t-1} = \rho_v^{2}\, P_{t-1 \mid t-1} + \sigma_\xi^{2}.
+\end{equation}
+
+\paragraph{Innovation.}
+\begin{equation}
+  \nu_t = y_t - \hat{v}_{t \mid t-1},
+  \qquad
+  S_t =
+  \begin{cases}
+    P_{t \mid t-1} + R, & \text{vanilla Kalman}, \\
+    P_{t \mid t-1} + R_t^{GS}, & \text{one-state GS-Kalman}, \\
+    P_{t \mid t-1} + R_t^{GS}(n_t), & \text{two-state GS-Kalman}.
+  \end{cases}
+\end{equation}
+
+\paragraph{Update.}
+\begin{equation}
+  K_t = \frac{P_{t \mid t-1}}{S_t},
+  \qquad
+  \hat{v}_{t \mid t} = \hat{v}_{t \mid t-1} + K_t\,\nu_t,
+  \qquad
+  P_{t \mid t} = (1 - K_t)\, P_{t \mid t-1}.
+\end{equation}
+
+\paragraph{Log-likelihood.}
+\begin{equation}
+  \log L(\theta) = -\tfrac{1}{2}\sum_{t=1}^{T}
+    \Big[\log(2\pi S_t) + \nu_t^{2} / S_t\Big],
+  \label{eq:loglik}
+\end{equation}
+maximized over $\theta^{V} = (\rho_v,\sigma_\xi^2,R)$ in the vanilla model and
+over $\theta^{GS} = (\rho_v,\sigma_\xi^2)$ in the one-state GS benchmark
+(deep GS parameters are calibrated; see~\Cref{sec:estimation}). A
+Rauch--Tung--Striebel smoother gives $\hat{v}_{t \mid T}$ for plotting.
+
+\begin{remark}
+The substantive difference between the vanilla and one-state GS-Kalman filters
+is therefore not the state transition, but the measurement equation. In the
+vanilla benchmark, the observation variance is a freely estimated constant. In
+the GS benchmark, it is disciplined by the static equilibrium mapping from
+structural primitives into price informativeness.
+\end{remark}
+
+\section{Data}
+\label{sec:data}
+
+All series are at the monthly frequency over 1985:01--2023:06 ($T = 462$
+observations), chosen to match the main estimation window and the available
+Shiller dividend data. The headline observable $p_t$ is the log of the
+S\&P 500 price--dividend ratio from \citet{shiller2015irrational}'s online
+database. The fundamental proxy $f_t$ is real dividend growth from the same
+source. The noise-activity proxy $q_t$ is constructed as the log of aggregate
+NYSE share turnover, defined as total shares traded divided by total shares
+outstanding for all NYSE common stocks, using the CRSP monthly stock file.
+Following \citet{baker2006investor}, the series is detrended by subtracting a
+trailing five-year moving average of log turnover. CRSP share volume is
+converted from hundreds of shares and shares outstanding from thousands of
+shares before aggregation. This replaces the original Yahoo volume proxy with
+a structurally consistent measure of trading activity. The riskless rate $R_f$
+is the 3-month T-bill rate from FRED (\texttt{TB3MS}). The NBER recession
+dummy (\texttt{USREC}) is used for external validation and recession shading
+in plots; a VIX-based threshold (\texttt{VIXCLS} $> 25$, available from 1990)
+is used in a robustness exercise with exogenous high-noise regimes.
+\Cref{tab:data} summarizes.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{l X l}
+    \toprule
+    Symbol & Variable & Source \\
+    \midrule
+    $p_t$ & log S\&P 500 price--dividend ratio & Shiller \texttt{ie\_data.xls} \\
+    $f_t$ & real dividend growth & Shiller \texttt{ie\_data.xls} \\
+    $q_t$ & detrended log NYSE aggregate share turnover & WRDS/CRSP \texttt{crsp.msf} \\
+    $R_f$ & 3-month T-bill rate & FRED \texttt{TB3MS} \\
+    Recessions & NBER recession dummy (validation / shading) & FRED \texttt{USREC} \\
+    High-noise proxy (alt.) & VIX $> 25$ (robustness only) & FRED \texttt{VIXCLS} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Data sources and variable construction.}
+  \label{tab:data}
+\end{table}
+
+\section{Calibration and estimation}
+\label{sec:estimation}
+
+\paragraph{Calibrated deep parameters.} We fix CARA risk aversion at
+$\gamma = 2$, the informed share at $\lambda = 0.5$ (with sensitivity over
+$\{0.25, 0.5, 0.75\}$), and the riskless rate $R_f$ at the sample mean of
+the 3-month T-bill. We back out $\sigma_\eps^2$ from the residual variance
+of an AR(1) on $f_t$, and $\sigma_\eta^2$ is set so that the
+private-signal-to-fundamental noise ratio equals one as a baseline. In the
+one-state GS-Kalman benchmark, $\sigma_z^2$ is also calibrated as a constant
+structural noise-trader variance.
+
+\paragraph{Benchmark and extension parameters.} The vanilla Kalman benchmark
+estimates $\theta^V = (\rho_v,\sigma_\xi^2,R)$. The one-state GS-Kalman
+benchmark estimates $\theta^{GS} = (\rho_v,\sigma_\xi^2)$ while treating
+$\{\gamma,\lambda,R_f,\sigma_\eps^2,\sigma_\eta^2,\sigma_z^2\}$ as calibrated
+primitives. The two-state extension augments the benchmark with
+$(\rho_n,\sigma_\zeta^2,b_q,\sigma_q^2)$, plus the normalization
+$\sigma_{z,0}^2$ entering \eqref{eq:nstate}.
+
+\paragraph{Maximum-likelihood estimation.} The remaining parameters in the
+benchmark models are estimated by maximizing the Kalman
+log-likelihood~\eqref{eq:loglik}. For each candidate parameter vector and
+each date $t$, we solve the static GS fixed point in $\tau_{p,t}$ when the
+GS structure is imposed, returning $\alpha_{v,t}$, $\alpha_{z,t}$, and the
+implied measurement variance, and then execute the filtering update. We
+optimize via L-BFGS-B with multi-start to mitigate local optima.
+
+\paragraph{Robustness.} As a robustness exercise, we also consider an
+exogenous two-regime specification in which $\sigma_{z,t}^2$ is higher during
+NBER recessions (or when VIX exceeds a threshold). This is not treated as a
+preferred specification, but as a comparison against the latent-noise
+two-state model.
+
+\section{Results}
+\label{sec:results}
+
+This section will report six headline figures and two summary tables. We
+present the planned content here; the figures will be inserted once the
+estimation pipeline is complete.
+
+\subsection{Figure 1 --- Observed stock price}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig1_price.pdf}
+  \caption{Log S\&P 500 price--dividend ratio, 1985:01--2023:06, with NBER
+    recessions shaded. Establishes the empirical object of study and the
+    crisis vs.\ normal contrast we will exploit.}
+  \label{fig:price}
+\end{figure}
+
+\subsection{Figure 2 --- Filtered fundamental $\hat{v}_t$}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig2_vhat.pdf}
+  \caption{Smoothed latent fundamental $\hat{v}_{t \mid T}$ from the
+    one-state GS-Kalman filter, plotted against the observed log
+    dividend--price ratio. The filtered fundamental should track long-run
+    movements in valuation while smoothing through transient noise-driven
+    spikes.}
+  \label{fig:vhat}
+\end{figure}
+
+\subsection{Figure 3 --- Measurement-noise variance across models}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig3_Rt.pdf}
+  \caption{Estimated / implied observation-noise variance across models:
+    the constant-$R$ vanilla benchmark, the one-state GS-Kalman benchmark
+    with GS-implied $R_t^{GS}$, and the two-state GS-Kalman extension with
+    latent-noise-driven $R_t^{GS}(n_t)$.}
+  \label{fig:Rt}
+\end{figure}
+
+\subsection{Figure 4 --- Kalman gain $K_t$ over time}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig4_Kt.pdf}
+  \caption{Kalman gain $K_t$ across models. In the vanilla benchmark,
+    $K_t = P_{t \mid t-1}/(P_{t \mid t-1} + R)$; in the GS-based models,
+    $K_t = P_{t \mid t-1}/(P_{t \mid t-1} + R_t^{GS})$.}
+  \label{fig:Kt}
+\end{figure}
+
+\subsection{Figure 5 --- Model fit comparison}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig5_fit.pdf}
+  \caption{Model-implied fit from the vanilla constant-$R$ filter, the
+    one-state GS-Kalman benchmark, and the two-state GS-Kalman extension,
+    overlaid on observed $p_t$.}
+  \label{fig:fit}
+\end{figure}
+
+\Cref{tab:modelcomp} summarizes log-likelihood, AIC, and BIC across
+specifications.
+
+\begin{table}[H]
+  \centering
+  \input{../output/tables/tab_modelcomp.tex}
+  \caption{Model comparison across specifications. Estimated by maximum
+    likelihood with bounded $\rho_v\!\in\![0.9,0.999]$ and
+    $\sigma_\xi^2\!\geq\!0.01\,\widehat{\var}(p)$.}
+  \label{tab:modelcomp}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \input{../output/tables/tab_recession_validation.tex}
+  \caption{External validation: average latent noise-trading intensity,
+    GS-implied measurement variance, and Kalman gain during NBER recessions
+    versus expansions, computed from the two-state GS-Kalman fit.}
+  \label{tab:recession_validation}
+\end{table}
+
+\subsection{Figure 6 --- Filtered latent noise intensity $n_t$}
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig6_noiseshare.pdf}
+  \caption{Filtered latent noise-trading intensity $n_t$ from the two-state
+    GS-Kalman model, with NBER recessions shaded for external validation. The
+    key question is whether the estimated latent noise state rises in
+    downturns without being mechanically imposed to do so.}
+  \label{fig:noiseshare}
+\end{figure}
+
+\section{Discussion and caveats}
+\label{sec:discussion}
+
+\paragraph{What GS is doing.}
+A purely statistical state-space model with constant $R$ would fit the data
+too. The point of layering GS on top is threefold. First, the measurement
+variance is not a free parameter in the GS benchmarks: it is a function of
+deep economic primitives $\{\gamma, \lambda, \sigma_\eps, \sigma_\eta,
+\sigma_z\}$ and the equilibrium mapping from prices to information. Second,
+the variance decomposition has structural meaning---the noise share maps to
+GS noise-trader demand rather than to a reduced-form residual. Third, the
+two-state extension provides a disciplined way to ask whether time variation
+in price informativeness is linked to a latent noise-trading intensity rather
+than merely imposed statistically.
+
+\subsection{Limitations}
+
+\paragraph{Not a fully dynamic equilibrium.}
+Our benchmark should be interpreted as a sequence of static
+Grossman--Stiglitz equilibria observed by an econometrician, not as a fully
+dynamic noisy rational-expectations equilibrium. Agents inside each period
+solve a one-shot inference and portfolio problem and do not forecast future
+states or internalize the persistence of $v_t$. The AR(1) law of motion in
+\eqref{eq:transition} is imposed by the econometrician across periods, not by
+the agents in the model. This makes the framework useful as a computational
+approximation, but it also means the model is not internally fully
+time-consistent. Relatedly, our discrete-time approximation does not trace the
+latent state and information flow at the infinitesimal level used in
+continuous-time dynamic noisy rational-expectations models. In those
+environments, local Gaussian updates help preserve tractability period by
+period. Our project does not solve that continuous-time limit; instead, it uses
+monthly observations and treats time variation in informativeness through a
+sequence of static equilibria.
+
+\paragraph{Learning is modeled more fully than decision-making.}
+The project focuses on the filtering margin: how information in prices can be
+mapped into posterior beliefs about a latent fundamental. What we do \emph{not}
+solve is the full dynamic fixed point in which beliefs, optimal dynamic
+decisions, and equilibrium prices are jointly determined over time. In a
+genuinely dynamic GS environment, the mapping from latent states to prices
+would itself be an equilibrium object that depends on forward-looking behavior.
+Here we use the static GS coefficients period by period to discipline the
+measurement equation of the Kalman filter.
+
+\paragraph{Tractability relies on CARA--Gaussian structure.}
+The linearity of the within-period GS equilibrium and the Kalman filter both
+depend on the CARA utility / Gaussian shocks environment. We maintain this
+structure because it preserves linear demands, Gaussian posteriors, and a
+closed-form state-space representation. This is a computational advantage, but
+it narrows the economic environment. With CRRA preferences, non-Gaussian
+shocks, or richer nonlinear decision rules, the linear rational-expectations
+representation would generally break down and the filtering problem would no
+longer reduce to the simple recursions used here.
+
+\paragraph{Identification and approximation issues remain.}
+Calibration of $\lambda$ and $\gamma$ is not directly identified from prices
+alone, so the economic interpretation of the recovered $R_t$ remains partly
+calibration-driven. In the two-state extension, the dependence of $R_t$ on the
+unknown state $n_t$ makes the system nonlinear, so estimation relies on EKF /
+two-step approximations rather than the exact likelihood. For these reasons,
+the results should be read as evidence on whether theory-informed filtering is
+empirically useful, not as a definitive structural estimate of a full dynamic
+market equilibrium.
+
+\paragraph{Interpretation of recessions.}
+NBER recessions are used for interpretation rather than being mechanically
+imposed in the preferred specifications. This avoids hard-coding the business
+cycle into the measurement variance and lets the two-state model test whether
+the latent noise-trading intensity rises in downturns. Exogenous
+recession-based shifts in $\sigma_{z,t}^2$ are kept only as a robustness
+exercise.
+
+\section{Conclusion}
+
+We have proposed an empirically tractable bridge between the
+Grossman--Stiglitz noisy rational-expectations framework and recursive
+Kalman filtering. The bridge is built by treating each period as an
+independent static GS economy whose equilibrium price coefficients deliver a
+GS-implied measurement equation for an outer econometrician's Kalman filter on
+the latent fundamental component. The benchmark comparison is between a
+vanilla constant-$R$ filter and a one-state GS-based filter with constant
+structural noise-trader variance. The two-state extension then layers a
+persistent latent noise-trading intensity on top of the benchmark, allowing
+price informativeness to vary endogenously over time, and is estimated by a
+two-step quasi-Kalman procedure (with EKF as a robustness check). The
+framework is small enough to be implemented and estimated within a
+one-semester project, while preserving the core economic content of the GS
+view that prices are informative but not fully revealing.
+
+% ---------- References ----------
+\bibliography{references}
+
+\end{document}
