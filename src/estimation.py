@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import minimize, minimize_scalar
 
 from .kalman import (
     DeepParams, kf_gs_one_state, kf_gs_two_state, kf_vanilla,
@@ -29,6 +29,14 @@ class FitResult:
 
 def _aic_bic(loglik: float, k: int, T: int) -> tuple[float, float]:
     return 2 * k - 2 * loglik, k * np.log(T) - 2 * loglik
+
+
+def _violates_noise_state_restrictions(rho_n: float, sigma_zeta2: float,
+                                       std_cap: float = 1.0) -> bool:
+    if abs(rho_n) >= 1.0 or sigma_zeta2 <= 0.0:
+        return True
+    unc_var = sigma_zeta2 / max(1.0 - rho_n * rho_n, 1e-12)
+    return np.sqrt(unc_var) > std_cap
 
 
 def fit_vanilla(
@@ -127,11 +135,10 @@ def fit_two_state_gs(
     bounds = [
         (0.90, 0.999),                    # rho_v: persistent
         (1e-2 * var_p, 1.0 * var_p),      # sigma_xi^2: nontrivial
-        (0.80, 0.999),                    # rho_n: persistent
+        (-0.999, 0.999),                  # rho_n: stationary
         (1e-2 * var_q, 1.0 * var_q),      # sigma_zeta^2: nontrivial
         (0.3, 3.0),                       # b_q: O(1) loading
         (1e-2 * var_q, 1.0 * var_q),      # sigma_q^2
-        (0.5 * deep.sigma_z2, 5.0 * deep.sigma_z2),  # sigma_z0^2
     ]
 
     def unpack(x):
@@ -139,23 +146,22 @@ def fit_two_state_gs(
             "rho_v": float(x[0]), "sigma_xi2": float(x[1]),
             "rho_n": float(x[2]), "sigma_zeta2": float(x[3]),
             "a_q": 0.0, "b_q": float(x[4]),
-            "sigma_q2": float(x[5]), "sigma_z0_2": float(x[6]),
+            "sigma_q2": float(x[5]), "sigma_z0_2": float(deep.sigma_z0_2),
         }
 
     def neg_ll(x):
         try:
             theta = unpack(x)
+            if _violates_noise_state_restrictions(theta["rho_n"], theta["sigma_zeta2"]):
+                return 1e12
             return -kf_gs_two_state(p, q, theta, deep, alpha_0).loglik
         except Exception:
             return 1e12
 
     inits = [
-        np.array([0.95, 0.05 * var_p, 0.95, 0.05 * var_q, 1.0,
-                  0.5 * var_q, deep.sigma_z2]),
-        np.array([0.98, 0.02 * var_p, 0.98, 0.02 * var_q, 1.5,
-                  0.3 * var_q, deep.sigma_z2 * 0.5]),
-        np.array([0.85, 0.10 * var_p, 0.85, 0.10 * var_q, 0.7,
-                  0.7 * var_q, deep.sigma_z2 * 2.0]),
+        np.array([0.95, 0.05 * var_p, 0.90, 0.05 * var_q, 1.0, 0.5 * var_q]),
+        np.array([0.98, 0.02 * var_p, 0.95, 0.02 * var_q, 1.5, 0.3 * var_q]),
+        np.array([0.92, 0.10 * var_p, 0.75, 0.10 * var_q, 0.7, 0.7 * var_q]),
     ][:n_starts]
 
     best = None
@@ -167,32 +173,69 @@ def fit_two_state_gs(
             best = res
 
     theta = unpack(best.x)
-    aic, bic = _aic_bic(-best.fun, 7, T)
-    return FitResult(theta, -best.fun, 7, aic, bic, best.success)
+    aic, bic = _aic_bic(-best.fun, 6, T)
+    return FitResult(theta, -best.fun, 6, aic, bic, best.success)
 
 
-def calibrate_sigma_eps_from_AR1(f: np.ndarray) -> float:
-    f = np.asarray(f)
-    f = f[np.isfinite(f)]
-    x = f[:-1] - f[:-1].mean()
-    y = f[1:] - f[1:].mean()
-    rho = float(np.dot(x, y) / np.dot(x, x))
-    return float(np.var(y - rho * x, ddof=1))
+def latent_state_unconditional_variance(rho_v: float, sigma_xi2: float) -> float:
+    return float(sigma_xi2 / max(1.0 - rho_v * rho_v, 1e-12))
 
 
-def calibrate_sigma_z2_to_match_var(p: np.ndarray, deep: DeepParams,
-                                    initial_grid=(100.0, 200.0, 500.0, 1000.0, 2000.0)) -> float:
+def calibrate_sigma_eps2_from_vanilla(rho_v: float, sigma_xi2: float) -> float:
+    return latent_state_unconditional_variance(rho_v, sigma_xi2)
+
+
+def calibrate_sigma_z2_to_match_var(
+    p: np.ndarray,
+    deep: DeepParams,
+    rho_v: float,
+    sigma_xi2: float,
+    target_R: float,
+    initial_grid=(10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0, 2500.0, 5000.0),
+) -> float:
     from .gs_solver import solve_gs
-    var_p = float(np.var(p, ddof=1))
-    target = var_p
-    best_z, best_dist = None, np.inf
-    for sz in initial_grid:
-        sol = solve_gs(sigma_v2=var_p, sigma_z2=sz,
-                       lam=deep.lam, sigma_eps2=deep.sigma_eps2,
-                       sigma_eta2=deep.sigma_eta2, Rf=deep.Rf, gamma=deep.gamma)
-        if not sol.converged:
-            continue
-        d = abs(np.log(sol.R_GS) - np.log(target))
-        if d < best_dist:
-            best_dist, best_z = d, sz
-    return best_z if best_z is not None else initial_grid[len(initial_grid) // 2]
+
+    p = np.asarray(p, dtype=float)
+    vanilla = kf_vanilla(p, rho_v, sigma_xi2, target_R)
+
+    def mean_gs_variance(sigma_z2: float) -> float:
+        vals = []
+        for P_p in vanilla.P_pred:
+            sol = solve_gs(
+                sigma_v2=max(float(P_p), deep.sigma_v2_floor),
+                sigma_z2=sigma_z2,
+                lam=deep.lam,
+                sigma_eps2=deep.sigma_eps2,
+                sigma_eta2=deep.sigma_eta2,
+                Rf=deep.Rf,
+                gamma=deep.gamma,
+            )
+            if (not sol.converged) or (not np.isfinite(sol.R_GS)):
+                return np.inf
+            vals.append(sol.R_GS)
+        return float(np.mean(vals))
+
+    best_z, best_obj = None, np.inf
+    for sigma_z2 in initial_grid:
+        mean_R = mean_gs_variance(float(sigma_z2))
+        obj = (mean_R - target_R) ** 2 if np.isfinite(mean_R) else np.inf
+        if obj < best_obj:
+            best_obj, best_z = obj, float(sigma_z2)
+
+    log_lo = np.log(min(initial_grid))
+    log_hi = np.log(max(initial_grid))
+
+    def objective(log_sigma_z2: float) -> float:
+        sigma_z2 = float(np.exp(log_sigma_z2))
+        mean_R = mean_gs_variance(sigma_z2)
+        if not np.isfinite(mean_R):
+            return 1e12
+        return (mean_R - target_R) ** 2
+
+    res = minimize_scalar(objective, bounds=(log_lo, log_hi), method="bounded")
+    if res.success:
+        refined = float(np.exp(res.x))
+        refined_obj = objective(res.x)
+        if refined_obj < best_obj:
+            best_z = refined
+    return float(best_z if best_z is not None else initial_grid[len(initial_grid) // 2])

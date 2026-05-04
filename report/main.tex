@@ -12,11 +12,26 @@
 \usepackage{booktabs}
 \usepackage{fontspec}
 \usepackage{libertinus}
-\setmainfont{Libertinus Serif}
-\setsansfont{Libertinus Sans}
-\setmonofont{Latin Modern Mono}
 \usepackage{unicode-math}
-\setmathfont{Libertinus Math}
+\IfFontExistsTF{Libertinus Serif}{
+  \setmainfont{Libertinus Serif}
+  \setsansfont{Libertinus Sans}
+  \setmonofont{Latin Modern Mono}
+  \setmathfont{Libertinus Math}
+}{
+  \setmainfont{lmroman10-regular.otf}[
+    BoldFont=lmroman10-bold.otf,
+    ItalicFont=lmroman10-italic.otf,
+    BoldItalicFont=lmroman10-bolditalic.otf,
+  ]
+  \setsansfont{lmsans10-regular.otf}[
+    BoldFont=lmsans10-bold.otf,
+    ItalicFont=lmsans10-oblique.otf,
+    BoldItalicFont=lmsans10-boldoblique.otf,
+  ]
+  \setmonofont{lmmono10-regular.otf}
+  \setmathfont{latinmodern-math.otf}
+}
 \usepackage{bbm}
 \usepackage{graphicx}
 \usepackage{caption}
@@ -30,7 +45,7 @@
 \bibliographystyle{plainnat}
 
 % --- Figure / table loading ---
-\graphicspath{{../output/figures/}}
+\graphicspath{{../output/figures/}{./}}
 \newcommand{\placeholdergraphic}[1]{\includegraphics[width=0.95\linewidth]{#1}}
 
 
@@ -115,7 +130,7 @@ the variance of noise-trader demand. We compare a vanilla Kalman filter
 structural noise-trader variance, and then extend the framework to a
 two-state model in which a persistent latent noise-trading intensity
 generates time variation in price informativeness. Monthly U.S.\ data over
-1985:01--2023:06 ($T = 462$) are used both for estimation and for external
+1955:01--2023:06 ($T = 822$) are used both for estimation and for external
 validation of the latent noise state using recession episodes.
 
 \medskip
@@ -180,7 +195,7 @@ measurement variance is disciplined by GS theory, and a two-state extension
 in which a persistent latent state drives the volatility of noise-trader
 demand. \Cref{sec:kalman} states the Kalman recursions and likelihood for
 all three specifications. \Cref{sec:data,sec:estimation} describe the
-monthly U.S.\ data over 1985:01--2023:06 and the calibration and maximum-likelihood
+monthly U.S.\ data over 1955:01--2023:06 and the calibration and maximum-likelihood
 strategy. \Cref{sec:results} reports the empirical results and model
 comparisons via log-likelihood, AIC, and BIC, and \Cref{sec:discussion}
 discusses limitations before the paper concludes.
@@ -386,21 +401,28 @@ free constant. It is disciplined by the static GS solution and the calibrated
 primitives $\{\gamma,\lambda,\sigma_\eps,\sigma_\eta,\sigma_z,R_f\}$.
 
 \subsection{Two-state GS-Kalman extension}
-\label{sec:ssform_twostate}
 
-The final specification augments the one-state GS benchmark with a persistent
-latent noise-trading intensity state $n_t$ that drives $\sigma_{z,t}^2$ and
-hence the informativeness of prices. This is the main source of endogenous
-time variation in price informativeness, not an exogenous recession-based
-regime rule. We add
+The final specification augments the one-state GS benchmark with a persistent latent noise-trading intensity state \(n_t\) that drives \(\sigma^2_{z,t}\) and hence the informativeness of prices. This is the main source of endogenous time variation in price informativeness. We specify
 \begin{equation}
-  n_{t+1} = \rho_n\, n_t + \zeta_{t+1},
-  \qquad \zeta_{t+1} \sim \mathcal{N}(0,\sigma_\zeta^{2}),
-  \qquad
-  \sigma_{z,t}^{2} = \sigma_{z,0}^{2}\, e^{n_t},
-  \label{eq:nstate}
+n_{t+1}=\rho_n n_t+\zeta_{t+1},
+\qquad
+\zeta_{t+1}\sim\mathcal N(0,\sigma_\zeta^2),
+\qquad
+\sigma^2_{z,t}=\sigma^2_{z,0}e^{n_t},
+\label{eq:nstate}
 \end{equation}
-so $n_t$ is a log-volatility of noise demand. We add a noise-activity proxy
+so \(n_t\) is a log-intensity state for noise-trader demand. The exponential transformation guarantees positivity of \(\sigma^2_{z,t}\), but it can also generate very large values of \(\sigma^2_{z,t}\) and \(R_t^{GS}(n_t)\) when \(n_t\) is large. We therefore impose
+\begin{equation}
+|\rho_n|<1,
+\qquad
+E[n_t]=0,
+\qquad
+\operatorname{sd}(n_t)=\sqrt{\frac{\sigma_\zeta^2}{1-\rho_n^2}}\leq \bar s_n =1.
+\label{eq:nt_restrictions}
+\end{equation}
+The stationarity restriction prevents \(n_t\) from drifting, the mean-zero normalization makes \(\sigma^2_{z,0}\) the baseline level of noise-trader variance, and the upper bound on the unconditional standard deviation of \(n_t\) prevents the exponential mapping from generating implausibly large measurement variances. In the numerical implementation, parameter draws violating \eqref{eq:nt_restrictions} are rejected or assigned a large likelihood penalty.
+
+We add a noise-activity proxy
 (volume / turnover / sentiment index) $q_t$ as a second observable, with
 linear loading on $n_t$:
 \begin{equation}
@@ -501,19 +523,21 @@ structural primitives into price informativeness.
 \section{Data}
 \label{sec:data}
 
-All series are at the monthly frequency over 1985:01--2023:06 ($T = 462$
-observations). The sample is bounded below by the start of Yahoo's
-\texttt{\^{}GSPC} monthly volume history and above by the latest dividend
-observation in Shiller's spreadsheet. The headline observable $p_t$ is the
+All series are at the monthly frequency over 1955:01--2023:06 ($T = 822$
+observations). The sample is bounded below by the start of the local CRSP
+NYSE turnover panel and above by the last non-missing dividend observation in
+the local Shiller cache. The headline observable $p_t$ is the
 log of the S\&P 500 price--dividend ratio from \citet{shiller2015irrational}'s
 online database. The fundamental proxy $f_t$ is real dividend growth from
-the same source. The noise-activity proxy $q_t$ is log S\&P 500 monthly
-trading volume from Yahoo Finance (\texttt{\^{}GSPC}), demeaned. The riskless
-rate $R_f$ is the 3-month T-bill rate from FRED (\texttt{TB3MS}). The NBER
+the same source. The noise-activity proxy $q_t$ is detrended log NYSE
+turnover from the local CRSP panel, demeaned within sample. The riskless
+rate $R_f$ uses the locally cached 3-month T-bill series where available; for
+pre-1985 dates, when no local T-bill history is bundled with the repo, we
+carry the overlapping-sample mean forward because the empirical pipeline only
+uses $R_f$ through its sample average in the GS calibration. The NBER
 recession dummy (\texttt{USREC}) is used for external validation and
-recession shading in plots; a VIX-based threshold (\texttt{VIXCLS} $> 25$,
-available from 1990) is used in a robustness exercise with exogenous
-high-noise regimes.
+recession shading in plots; the locally cached VIX series (\texttt{VIXCLS},
+available from 1990) is retained for robustness exercises when available.
 \Cref{tab:data} summarizes.
 
 \begin{table}[H]
@@ -524,10 +548,10 @@ high-noise regimes.
     \midrule
     $p_t$ & log S\&P 500 price--dividend ratio & Shiller \texttt{ie\_data.xls} \\
     $f_t$ & real dividend growth & Shiller \texttt{ie\_data.xls} \\
-    $q_t$ & log S\&P 500 monthly volume (demeaned) & Yahoo Finance \texttt{\^{}GSPC} \\
-    $R_f$ & 3-month T-bill rate & FRED \texttt{TB3MS} \\
-    Recessions & NBER recession dummy (validation / shading) & FRED \texttt{USREC} \\
-    High-noise proxy (alt.) & VIX $> 25$ (robustness only) & FRED \texttt{VIXCLS} \\
+    $q_t$ & detrended log NYSE turnover (demeaned) & local CRSP turnover parquet \\
+    $R_f$ & 3-month T-bill rate, with pre-1985 mean fill for local-only runs & legacy processed panel / FRED cache \\
+    Recessions & NBER recession dummy (validation / shading) & legacy processed panel plus local pre-1985 backfill \\
+    High-noise proxy (alt.) & VIX $> 25$ (robustness only, post-1990) & legacy processed panel / FRED cache \\
     \bottomrule
   \end{tabularx}
   \caption{Data sources and variable construction.}
@@ -540,19 +564,65 @@ high-noise regimes.
 \paragraph{Calibrated deep parameters.} We fix CARA risk aversion at
 $\gamma = 2$, the informed share at $\lambda = 0.5$ (with sensitivity over
 $\{0.25, 0.5, 0.75\}$), and the riskless rate $R_f$ at the sample mean of
-the 3-month T-bill. We back out $\sigma_\eps^2$ from the residual variance
-of an AR(1) on $f_t$, and $\sigma_\eta^2$ is set so that the
-private-signal-to-fundamental noise ratio equals one as a baseline. In the
-one-state GS-Kalman benchmark, $\sigma_z^2$ is also calibrated as a constant
-structural noise-trader variance.
+the locally available monthly T-bill series. We set $\sigma_\eps^2$ equal to
+the unconditional variance of the latent state estimated by the vanilla
+Kalman benchmark,
+\(
+\widehat{\sigma}_v^2
+=
+\widehat{\sigma}_{\xi,\mathrm{van}}^2 /
+(1-\widehat{\rho}_{v,\mathrm{van}}^2)
+\),
+and we set $\sigma_\eta^2=\sigma_\eps^2$.
+
+Let $\widehat R_{\mathrm{van}}$ denote the constant observation variance
+estimated in the vanilla Kalman benchmark. We calibrate the level of
+$\sigma_z^2$ so that the average GS-implied observation variance matches the
+constant observation variance estimated in the vanilla Kalman benchmark. This
+normalization fixes the average scale of price-signal noise but does not
+impose $R_t^{GS}=\widehat R_{\mathrm{van}}$ period by period. Formally, we
+choose
+\begin{equation}
+  \widehat{\sigma}_z^2
+  =
+  \arg\min_{\sigma_z^2 \in \mathcal{F}}
+  \left[
+    \frac{1}{T}\sum_{t=1}^T R_t^{GS}(\sigma_z^2)
+    -
+    \widehat R_{\mathrm{van}}
+  \right]^2.
+\end{equation}
+Only the unconditional scale is matched. The time-series variation in
+$R_t^{GS}$ remains determined by the GS equilibrium mapping, and in the
+two-state extension by the latent state $n_t$ through
+$R_t^{GS}(n_t)$.
+
+This target is useful for three reasons. First, it puts the vanilla Kalman
+and one-state GS-Kalman models on the same average measurement-noise scale,
+so differences in fit are not mechanically driven by different unconditional
+levels of observation noise. Second, in the numerical implementation and over
+the economically relevant calibration grid, a higher $\sigma_z^2$ lowers
+price informativeness in the GS equilibrium and raises the implied
+observation variance, making the target economically interpretable as a scale
+normalization. Third, it disciplines the structural measurement-noise scale
+using the reduced-form observation variance, rather than asking the
+likelihood to identify $\sigma_z^2$ jointly with the state-equation
+parameters.
+
+After the one-state calibration, we set
+$\sigma_{z,0}^2 = \widehat{\sigma}_z^2$ in the two-state extension. We
+normalize $\E[n_t]=0$, so that $\sigma_{z,0}^2$ is the baseline level of
+noise-trader variance. Time variation in $\sigma_{z,t}^2$ is then generated
+by $e^{n_t}$, and the latent state $n_t$ is disciplined by the
+noise-activity proxy $q_t$.
 
 \paragraph{Benchmark and extension parameters.} The vanilla Kalman benchmark
 estimates $\theta^V = (\rho_v,\sigma_\xi^2,R)$. The one-state GS-Kalman
 benchmark estimates $\theta^{GS} = (\rho_v,\sigma_\xi^2)$ while treating
 $\{\gamma,\lambda,R_f,\sigma_\eps^2,\sigma_\eta^2,\sigma_z^2\}$ as calibrated
 primitives. The two-state extension augments the benchmark with
-$(\rho_n,\sigma_\zeta^2,b_q,\sigma_q^2)$, plus the normalization
-$\sigma_{z,0}^2$ entering \eqref{eq:nstate}.
+$(\rho_n,\sigma_\zeta^2,b_q,\sigma_q^2)$ while fixing
+$\sigma_{z,0}^2=\widehat{\sigma}_z^2$ from the one-state calibration.
 
 \paragraph{Maximum-likelihood estimation.} The remaining parameters in the
 benchmark models are estimated by maximizing the Kalman
@@ -580,7 +650,7 @@ estimation pipeline is complete.
 \begin{figure}[H]
   \centering
   \placeholdergraphic{fig1_price.pdf}
-  \caption{Log S\&P 500 price--dividend ratio, 1985:01--2023:06, with NBER
+  \caption{Log S\&P 500 price--dividend ratio, 1955:01--2023:06, with NBER
     recessions shaded. Establishes the empirical object of study and the
     crisis vs.\ normal contrast we will exploit.}
   \label{fig:price}

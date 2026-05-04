@@ -13,8 +13,8 @@ import pandas as pd
 
 from .data_loader import build_panel
 from .estimation import (
-    DeepParams, calibrate_sigma_eps_from_AR1, calibrate_sigma_z2_to_match_var,
-    fit_one_state_gs, fit_two_state_gs, fit_vanilla,
+    DeepParams, calibrate_sigma_eps2_from_vanilla, calibrate_sigma_z2_to_match_var,
+    fit_one_state_gs, fit_two_state_gs, fit_vanilla, latent_state_unconditional_variance,
 )
 from .kalman import kf_gs_one_state, kf_gs_two_state, kf_vanilla, rts_smoother
 from .plots import (
@@ -34,11 +34,18 @@ def main(rebuild: bool = False) -> None:
     p_demean = (panel["p"] - panel["p"].mean()).values
     q = panel["q"].values
 
-    # Calibration in log P/D units: set sigma_eps^2 = sigma_eta^2 = var(p)
-    # so the per-unit signal-to-noise is O(1) and a GS fixed point exists.
     var_p = float(np.var(p_demean, ddof=1))
-    sigma_eps2 = var_p
-    print(f"var(p) = {var_p:.4f} -> sigma_eps^2 = sigma_eta^2 = {sigma_eps2:.4f}")
+    fit_v = fit_vanilla(p_demean)
+    sigma_v2_van = latent_state_unconditional_variance(
+        fit_v.theta["rho_v"], fit_v.theta["sigma_xi2"]
+    )
+    sigma_eps2 = calibrate_sigma_eps2_from_vanilla(
+        fit_v.theta["rho_v"], fit_v.theta["sigma_xi2"]
+    )
+    print(
+        f"Vanilla state variance = {sigma_v2_van:.4f}; "
+        f"set sigma_eps^2 = sigma_eta^2 = {sigma_eps2:.4f}; var(p) = {var_p:.4f}"
+    )
 
     deep = DeepParams(
         lam=0.5,
@@ -48,14 +55,20 @@ def main(rebuild: bool = False) -> None:
         gamma=2.0,
         sigma_v2_floor=var_p,  # GS always uses sigma_v^2 >= var(p)
     )
+
     deep.sigma_z2 = calibrate_sigma_z2_to_match_var(
-        p_demean, deep,
-        initial_grid=(50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0),
+        p_demean,
+        deep,
+        rho_v=fit_v.theta["rho_v"],
+        sigma_xi2=fit_v.theta["sigma_xi2"],
+        target_R=fit_v.theta["R"],
     )
     deep.sigma_z0_2 = deep.sigma_z2
-    print(f"Calibrated sigma_z^2 = {deep.sigma_z2:.4f}, Rf = {deep.Rf:.6f}")
+    print(
+        f"Calibrated sigma_z^2 = sigma_z0^2 = {deep.sigma_z2:.4f} "
+        f"to match vanilla R = {fit_v.theta['R']:.4f}; Rf = {deep.Rf:.6f}"
+    )
 
-    fit_v = fit_vanilla(p_demean)
     fit_g1 = fit_one_state_gs(p_demean, deep)
     fit_g2 = fit_two_state_gs(p_demean, q, deep)
     print(f"Vanilla:  loglik={fit_v.loglik:.2f}  AIC={fit_v.aic:.2f}  theta={fit_v.theta}")

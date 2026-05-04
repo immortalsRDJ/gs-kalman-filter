@@ -1,26 +1,26 @@
-"""Build the monthly panel for the GS-Kalman project.
+"""Build the monthly panel for the GS-Kalman project from local files only.
 
-Pulls Shiller's ie_data.xls, FRED series (TB3MS, USREC, VIXCLS), and
-S&P 500 monthly volume from Yahoo Finance, aligns everything to month-end
-over 1950:01-2024:12, and writes data/processed/monthly_panel.parquet.
+Uses the local Shiller cache for price/dividend data and the local CRSP NYSE
+turnover parquet for the noise-activity proxy. Legacy macro columns from the
+previous processed panel are reused where available so the report pipeline can
+still populate the validation tables and recession shading without network
+access.
 """
 from __future__ import annotations
 
-import io
-import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
-SHILLER_URL = "http://www.econ.yale.edu/~shiller/data/ie_data.xls"
 SHILLER_CACHE = RAW / "ie_data.xls"
+TURNOVER_CACHE = RAW / "crsp_nyse_turnover_1950-01_to_2024-12.parquet"
+LEGACY_PANEL = PROCESSED / "monthly_panel_1985-01_to_2023-06.parquet"
 
-START = "1985-01-01"
+START = "1955-01-01"
 END = "2023-06-30"
 
 
@@ -32,22 +32,21 @@ def _panel_path() -> Path:
 
 PANEL_PATH = _panel_path()
 
-
-def _fetch_shiller(force: bool = False, stale_days: int = 30) -> Path:
-    RAW.mkdir(parents=True, exist_ok=True)
-    if SHILLER_CACHE.exists() and not force:
-        age_days = (time.time() - SHILLER_CACHE.stat().st_mtime) / 86400
-        if age_days < stale_days:
-            return SHILLER_CACHE
-    r = requests.get(SHILLER_URL, timeout=60)
-    r.raise_for_status()
-    SHILLER_CACHE.write_bytes(r.content)
-    return SHILLER_CACHE
+PRE_1985_RECESSIONS = [
+    ("1957-08-31", "1958-04-30"),
+    ("1960-04-30", "1961-02-28"),
+    ("1969-12-31", "1970-11-30"),
+    ("1973-11-30", "1975-03-31"),
+    ("1980-01-31", "1980-07-31"),
+    ("1981-07-31", "1982-11-30"),
+]
 
 
 def load_shiller() -> pd.DataFrame:
     """Returns monthly DataFrame with columns: price, dividend, cpi, real_div, p, dp, f."""
-    path = _fetch_shiller()
+    if not SHILLER_CACHE.exists():
+        raise FileNotFoundError(f"Missing local Shiller cache: {SHILLER_CACHE}")
+    path = SHILLER_CACHE
     raw = pd.read_excel(path, sheet_name="Data", skiprows=7, engine="xlrd")
     # Shiller's "Date" column is a float like 1950.01 meaning Jan 1950.
     df = raw.rename(columns=str.strip)
@@ -75,41 +74,33 @@ def load_shiller() -> pd.DataFrame:
     return out.loc[START:END]
 
 
-def load_fred() -> pd.DataFrame:
-    from pandas_datareader import data as pdr
-
-    series = ["TB3MS", "USREC", "VIXCLS"]
-    frames = []
-    for s in series:
-        df = pdr.DataReader(s, "fred", START, END)
-        frames.append(df)
-    out = pd.concat(frames, axis=1)
-    out.index = out.index + pd.offsets.MonthEnd(0)
-    out = out.groupby(out.index).last()
-    out = out.rename(columns={"TB3MS": "Rf_pct", "USREC": "USREC", "VIXCLS": "VIX"})
-    return out
+def load_turnover() -> pd.DataFrame:
+    if not TURNOVER_CACHE.exists():
+        raise FileNotFoundError(f"Missing local turnover parquet: {TURNOVER_CACHE}")
+    df = pd.read_parquet(TURNOVER_CACHE).sort_index()
+    df.index = pd.to_datetime(df.index) + pd.offsets.MonthEnd(0)
+    keep = [
+        "volume", "shares", "n_stocks", "turnover", "log_turnover",
+        "trend", "turnover_trend", "q_t", "q",
+    ]
+    out = df[keep].copy()
+    return out.loc[START:END]
 
 
-def load_sp500_volume() -> pd.Series:
-    import yfinance as yf
+def load_legacy_macro() -> pd.DataFrame:
+    if not LEGACY_PANEL.exists():
+        raise FileNotFoundError(f"Missing legacy processed panel: {LEGACY_PANEL}")
+    legacy = pd.read_parquet(LEGACY_PANEL).sort_index()
+    keep = [c for c in ("Rf", "USREC", "VIX") if c in legacy.columns]
+    return legacy[keep]
 
-    df = yf.download(
-        "^GSPC",
-        start=START,
-        end=END,
-        interval="1mo",
-        auto_adjust=False,
-        progress=False,
-    )
-    if df.empty:
-        raise RuntimeError("yfinance returned empty for ^GSPC")
-    if isinstance(df.columns, pd.MultiIndex):
-        df.columns = df.columns.get_level_values(0)
-    vol = df["Volume"].copy()
-    vol.index = vol.index + pd.offsets.MonthEnd(0)
-    vol = vol.groupby(vol.index).last()
-    vol.name = "volume"
-    return vol
+
+def _build_local_usrec(index: pd.DatetimeIndex) -> pd.Series:
+    usrec = pd.Series(0.0, index=index, name="USREC")
+    for start, end in PRE_1985_RECESSIONS:
+        mask = (usrec.index >= pd.Timestamp(start)) & (usrec.index <= pd.Timestamp(end))
+        usrec.loc[mask] = 1.0
+    return usrec
 
 
 def build_panel(rebuild: bool = False) -> pd.DataFrame:
@@ -118,20 +109,35 @@ def build_panel(rebuild: bool = False) -> pd.DataFrame:
     PROCESSED.mkdir(parents=True, exist_ok=True)
 
     shiller = load_shiller()
-    fred = load_fred()
-    vol = load_sp500_volume()
+    turnover = load_turnover()
+    legacy_macro = load_legacy_macro()
 
-    panel = shiller.join(fred, how="left").join(vol, how="left")
+    panel = shiller.join(turnover, how="inner")
+    panel = panel.join(legacy_macro, how="left")
 
-    panel["Rf"] = (1.0 + panel["Rf_pct"] / 100.0) ** (1 / 12)
-    panel["q"] = np.log(panel["volume"].replace(0, np.nan))
-    panel["q"] = panel["q"] - panel["q"].mean(skipna=True)
+    rf_fallback = float(legacy_macro["Rf"].dropna().mean())
+    panel["Rf"] = panel["Rf"].fillna(rf_fallback)
+
+    local_usrec = _build_local_usrec(panel.index)
+    if "USREC" in legacy_macro.columns:
+        panel["USREC"] = panel["USREC"].combine_first(local_usrec)
+    else:
+        panel["USREC"] = local_usrec
+
+    if "VIX" not in panel.columns:
+        panel["VIX"] = np.nan
 
     panel = panel.loc[START:END]
-    panel = panel.dropna(subset=["p", "dp", "f", "Rf", "USREC", "volume", "q"])
+    panel["q"] = panel["q"] - panel["q"].mean(skipna=True)
+    panel = panel.dropna(subset=["price", "dividend", "p", "dp", "Rf", "volume", "q"])
     panel.index.name = "date"
-    panel = panel[["price", "dividend", "p", "dp", "f", "Rf", "USREC", "VIX", "volume", "q"]]
+    panel = panel[[
+        "price", "dividend", "p", "dp", "f", "Rf", "USREC", "VIX",
+        "volume", "shares", "n_stocks", "turnover", "log_turnover",
+        "trend", "turnover_trend", "q_t", "q",
+    ]]
     panel.to_parquet(PANEL_PATH)
+    panel.to_csv(PROCESSED / "panel_monthly.csv")
     return panel
 
 
