@@ -20,6 +20,7 @@ from .estimation import (
 from .kalman import kf_gs_proxy, kf_gs_regime, kf_vanilla, rts_smoother
 from .plots import (
     fig1_price, fig2_vhat, fig3_Rt, fig4_Kt, fig5_fit, fig6_proxy_intensity,
+    fig7_lambda_sensitivity,
 )
 from .tables import write_modelcomp, write_recession_validation
 
@@ -84,6 +85,35 @@ def main(rebuild: bool = False) -> None:
     fig5_fit(panel, p_van, p_reg, p_pro)
     fig6_proxy_intensity(panel, fit_p.theta["c"])
 
+    print("\nLambda sensitivity (proxy GS-Kalman):")
+    lam_grid = [0.3, 0.5, 0.7]
+    sens_results = []
+    sens_summary = []
+    for lam in lam_grid:
+        deep_lam = DeepParams(
+            lam=lam, sigma_eps2=sigma_eps2, sigma_eta2=sigma_eps2,
+            Rf=deep.Rf, gamma=2.0, sigma_v2_floor=var_p,
+        )
+        fit_pl = fit_proxy_gs(p_demean, q, deep_lam)
+        out_pl = kf_gs_proxy(p_demean, q, fit_pl.theta, deep_lam)
+        sens_results.append({"lam": lam, "R_t": out_pl.R_t, "K_t": out_pl.K})
+        sens_summary.append({
+            "lam": lam,
+            "rho_v": fit_pl.theta["rho_v"],
+            "sigma_xi2": fit_pl.theta["sigma_xi2"],
+            "sigma_z0_2": fit_pl.theta["sigma_z0_2"],
+            "c": fit_pl.theta["c"],
+            "loglik": fit_pl.loglik,
+            "mean_R": float(np.mean(out_pl.R_t)),
+            "mean_K": float(np.mean(out_pl.K)),
+        })
+        print(f"  lam={lam:.2f}: rho={fit_pl.theta['rho_v']:.3f}  "
+              f"sigma_z0_2={fit_pl.theta['sigma_z0_2']:.2f}  "
+              f"c={fit_pl.theta['c']:+.3f}  "
+              f"mean(R)={np.mean(out_pl.R_t):.4f}  mean(K)={np.mean(out_pl.K):.4f}  "
+              f"loglik={fit_pl.loglik:.2f}")
+    fig7_lambda_sensitivity(panel, sens_results)
+
     rows = [
         {"spec": "Vanilla Kalman (constant $R$, diagnostic)",
          "n_params": fit_v.n_params, "loglik": fit_v.loglik, "aic": fit_v.aic, "bic": fit_v.bic},
@@ -100,6 +130,7 @@ def main(rebuild: bool = False) -> None:
         "regime_gs": fit_r.theta | {"loglik": fit_r.loglik, "aic": fit_r.aic, "bic": fit_r.bic},
         "proxy_gs":  fit_p.theta | {"loglik": fit_p.loglik, "aic": fit_p.aic, "bic": fit_p.bic},
         "deep_params": deep.__dict__,
+        "lambda_sensitivity": sens_summary,
     }
     (OUT / "estimates.json").write_text(json.dumps(estimates, indent=2, default=float))
     print(f"Wrote {OUT / 'estimates.json'}")

@@ -98,6 +98,10 @@ def _kf_gs_with_sigma_z(
     For each t: solve the static GS fixed point with sigma_v^2 = max(P_{t|t-1},
     floor) and the supplied sigma_z2_t -> get alpha_v_t and R_t^GS, then run
     the standard scalar KF update on y_t = (p_t - alpha_0)/alpha_v_t.
+
+    When the GS fixed point fails (sigma_z^2 below the informative-prices
+    threshold), R is set to 1e6 so the filter discounts the period and the
+    likelihood penalizes the corner, preventing MLE from exploiting it.
     """
     T = len(p)
     v_filt = np.empty(T); v_pred = np.empty(T)

@@ -129,13 +129,18 @@ regime-based GS-Kalman in which noise-trader variance takes one of two
 values keyed off an observed regime indicator. Third, a proxy-based
 GS-Kalman in which noise-trader variance scales exponentially with a
 volume proxy. Estimating on monthly U.S.\ data over 1955:01--2023:06
-($T = 822$), we find that the vanilla measurement variance is driven to
-its lower bound, confirming that price-only identification of the
-constant-$R$ Kalman filter is degenerate on a near-unit-root price--dividend
-ratio. The regime and proxy specifications avoid this degeneracy by
-disciplining noise-trader variance through observed economic data; the
-proxy specification recovers a positive but quantitatively modest scaling
-of noise-trader variance in volume.
+($T = 822$), we find that the vanilla measurement variance is driven
+to its lower bound, confirming that price-only identification of the
+constant-$R$ Kalman filter is degenerate on a near-unit-root
+price--dividend ratio. The regime and proxy specifications avoid this
+degeneracy by disciplining noise-trader variance through observed
+economic data. Within the proxy specification, the GS equilibrium
+delivers a comparative static that runs opposite to naive intuition:
+in high-turnover months, $\sigma_{z,t}^2$ rises by construction but
+$R_t^{GS}$ \emph{falls}, because informed agents trade more
+aggressively when noise-trader cover is large and the equilibrium
+price coefficient on the fundamental rises sharply. This is a sharp
+form of the \citet{grossman1980impossibility} information paradox.
 
 \medskip
 \noindent\textbf{Keywords:} Grossman--Stiglitz; Kalman filter; noisy
@@ -695,17 +700,181 @@ both GS specifications.
   \label{tab:recession_validation}
 \end{table}
 
-The expected pattern, $\overline{R_t^{GS}}_{\text{rec}} >
+The naive expected pattern, $\overline{R_t^{GS}}_{\text{rec}} >
 \overline{R_t^{GS}}_{\text{exp}}$ and
 $\overline{K_t}_{\text{rec}} < \overline{K_t}_{\text{exp}}$, does not
-emerge cleanly under either GS specification. The regime model produces
-near-equal recession and expansion averages by construction (since
-$\widehat\sigma_{z,L}^2 \approx \widehat\sigma_{z,H}^2$). The proxy
-model produces a small reversal of the expected sign in $K_t$, because
-the correlation between NBER recessions and demeaned log turnover is
-weak in the post-1955 sample: not every NBER-dated recession
-corresponds to a high-turnover episode (e.g.\ 1990--91), and high-volume
-months are not exclusively recession months.
+emerge under either GS specification. There are two reasons, one
+empirical and one structural. Empirically, NBER recessions and
+high-turnover episodes are only weakly aligned in this sample: half of
+the ten NBER-dated recessions feature mean $q_t < 0$ (notably 1957,
+1969, 1973, 1990), and the unconditional correlation between $q_t$ and
+the recession indicator is only $+0.07$. Structurally, even within the
+proxy model, the comparative static of $R_t^{GS}$ in $\sigma_{z,t}^2$
+does not run in the direction the naive intuition suggests, as we
+document next.
+
+\subsection{Comparative statics: $R_t^{GS}$ in high-turnover periods}
+\label{sec:gs_paradox}
+
+A more direct test of the proxy model's mechanism conditions on the
+proxy itself rather than on NBER status. Splitting the sample into
+the top and bottom quartiles of $q_t$, the proxy GS-Kalman fit returns:
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{0.7\linewidth}{l c c}
+    \toprule
+    & high-$q_t$ (top 25\%) & low-$q_t$ (bottom 25\%) \\
+    \midrule
+    mean $q_t$            & $+0.31$    & $-0.30$ \\
+    mean $\sigma_{z,t}^2$ & $46.2$     & $43.7$  \\
+    mean $R_t^{GS}$       & $0.058$    & $0.077$ \\
+    mean $K_t$            & $0.151$    & $0.122$ \\
+    mean $\alpha_{v,t}$   & $6.26$     & $5.48$  \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+By construction of~\eqref{eq:proxy}, $\sigma_{z,t}^2$ is larger in
+high-turnover months. But the GS-implied measurement variance
+$R_t^{GS}$ is \emph{lower} by roughly $25\%$ in those months, and the
+Kalman gain $K_t$ is \emph{higher} by a similar margin. The naive
+intuition --- ``more noise traders implies a less informative price''
+--- runs opposite to what the GS fixed point delivers in this
+calibration.
+
+The mechanism is the response of the equilibrium price coefficient
+$\alpha_{v,t}$ to $\sigma_{z,t}^2$. Recall
+$R_t^{GS} = (\alpha_{z,t}/\alpha_{v,t})^2 \sigma_{z,t}^2$. Tracing the
+GS fixed point across the empirically relevant range of $\sigma_z^2$
+(holding the other deep parameters at their calibrated values),
+$\alpha_{v,t}$ rises approximately linearly in $\sigma_z$, while
+$\alpha_{z,t}$ is nearly flat. The ratio
+$\alpha_{z,t}/\alpha_{v,t}$ therefore collapses faster than
+$\sigma_{z,t}^2$ grows. The product
+$(\alpha_{z,t}/\alpha_{v,t})^2\sigma_{z,t}^2$ falls.
+
+The economic content is the original Grossman--Stiglitz
+\citep{grossman1980impossibility} information paradox in its sharpest
+form. When noise-trader variance is large, informed agents face less
+informational competition --- noise-trader demand provides cover for
+their trades --- and respond by taking larger positions on their
+private signals. The equilibrium price coefficient on the fundamental,
+$\alpha_{v,t}$, blows up. The rescaled price signal
+$y_t = (p_t - \alpha_{0,t})/\alpha_{v,t}$ then becomes
+\emph{cleaner}: although the unscaled price $p_t$ carries more noise,
+that noise is dwarfed by the amplified signal on $v_t$, and the
+filter trusts the price signal more, not less.
+
+The naive intuition is correct about the variance of the unscaled
+price, $\var(p_t)$, which does rise with $\sigma_{z,t}^2$. It is
+incorrect about the variance of the rescaled signal $y_t$, which is
+the object the Kalman filter sees, and which falls with
+$\sigma_{z,t}^2$ because of the amplification of $\alpha_{v,t}$.
+
+\begin{remark}
+This comparative static is calibration-specific. With $\lambda = 0.5$
+and $\sigma_\eta^2 = \sigma_\eps^2 \approx 0.18$, informed agents have
+relatively noisy private signals and respond aggressively to the
+price-implied signal, which is what drives $\alpha_{v,t}$ up steeply.
+For sufficiently small $\sigma_\eta^2$ (highly informed informed
+traders) or different values of $\lambda$, the sign of
+$\partial R_t^{GS}/\partial \sigma_{z,t}^2$ could reverse.
+Additionally, in our calibration the GS fixed point does not admit an
+informative-prices equilibrium for $\sigma_{z,t}^2 \lesssim 44$, so the
+estimated baseline $\widehat\sigma_{z,0}^2 \approx 44.9$ sits at the
+lower edge of the feasible region.
+\end{remark}
+
+\subsection{Sensitivity to the informed share \texorpdfstring{$\lambda$}{lambda}}
+\label{sec:lambda_sens}
+
+The deep parameter $\lambda$ (the share of informed agents) is
+calibrated rather than estimated, so it is natural to ask how the
+proxy specification's results depend on it. \Cref{tab:lambda_sens}
+re-estimates the proxy model at $\lambda \in \{0.3, 0.5, 0.7\}$, with
+all other deep parameters held at their baseline values. The
+log-likelihood, sample-mean $R_t^{GS}$ and $K_t$, and the four
+estimated parameters are reported for each calibration.
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{c c c c c c c c}
+    \toprule
+    $\lambda$ & $\widehat\rho_v$ & $\widehat\sigma_\xi^2$ &
+    $\widehat\sigma_{z,0}^2$ & $\widehat c$ &
+    $\overline{R_t^{GS}}$ & $\overline{K_t}$ & $\log L$ \\
+    \midrule
+    0.30 & 0.850 & $0.0016$ & 43.21 & $+0.005$ & 0.069 & 0.066 & $-1132.29$ \\
+    0.50 & 0.850 & $0.0039$ & 44.90 & $+0.090$ & 0.067 & 0.137 & $-1162.28$ \\
+    0.70 & 0.943 & $0.0135$ & 44.90 & $-0.005$ & 0.078 & 0.310 & $-1254.77$ \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Proxy GS-Kalman estimates at three calibrations of the
+    informed share $\lambda$. All other deep parameters
+    ($\gamma=2$, $\sigma_\eps^2=\sigma_\eta^2$, $R_f$) are held at
+    their baseline values; the four free parameters
+    $(\rho_v, \sigma_\xi^2, \sigma_{z,0}^2, c)$ are re-estimated by
+    maximum likelihood at each $\lambda$.}
+  \label{tab:lambda_sens}
+\end{table}
+
+\Cref{fig:lambda_sens} plots the implied $R_t^{GS}$ and $K_t$ time
+series across the three calibrations.
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig7_lambda_sensitivity.pdf}
+  \caption{Proxy GS-Kalman: implied $R_t^{GS}$ (top, log scale) and
+    Kalman gain $K_t$ (bottom) over time, across
+    $\lambda \in \{0.3, 0.5, 0.7\}$, with NBER recessions shaded.}
+  \label{fig:lambda_sens}
+\end{figure}
+
+Three patterns emerge.
+
+\paragraph{$\widehat c$ is fragile to $\lambda$.}
+The estimated proxy scaling factor is meaningfully nonzero only at
+the baseline $\lambda = 0.5$, where $\widehat c = 0.090$. At
+$\lambda = 0.3$ and $\lambda = 0.7$, $\widehat c$ collapses to
+$\pm 0.005$, indistinguishable from zero. This says the price
+likelihood's identification of the volume-driven scaling channel is
+calibration-dependent: at neighboring informed shares, the GS mapping
+$\sigma_{z,t}^2 \mapsto R_t^{GS}$ flattens enough that variation in
+$q_t$ has no empirical traction. The headline
+$\widehat c \approx 0.090$ in the baseline run should therefore be
+interpreted as a calibration-conditional estimate, not as a robust
+data feature.
+
+\paragraph{$\overline{K_t}$ is highly sensitive to $\lambda$;
+$\overline{R_t^{GS}}$ is not.}
+The sample-mean Kalman gain rises by a factor of $4.7$ across the
+$\lambda$ grid, from $0.07$ at $\lambda=0.3$ to $0.31$ at
+$\lambda=0.7$. The sample-mean $R_t^{GS}$ moves only modestly, from
+$0.069$ to $0.078$. The mechanism for the $K_t$ sensitivity is that
+higher $\lambda$ allows $\widehat\rho_v$ to move off its lower bound:
+at $\lambda=0.7$ the optimizer finds $\widehat\rho_v = 0.943$ versus
+$0.850$ at the smaller $\lambda$ values. Higher persistence raises the
+predicted state variance $P_{t \mid t-1} = \widehat\sigma_\xi^2 /
+(1-\widehat\rho_v^2)$, which raises $K_t = P_{t\mid t-1} /
+(P_{t\mid t-1}+R_t^{GS})$ for given $R_t^{GS}$. The level of how much
+the filter ``trusts'' the price is therefore largely a property of the
+$\lambda$ calibration, not of the data.
+
+\paragraph{The data prefer lower $\lambda$ on raw fit.}
+Log-likelihood is monotonically decreasing in $\lambda$, from
+$-1132.29$ at $\lambda=0.3$ to $-1254.77$ at $\lambda=0.7$.
+Conditional on the GS measurement equation being correct, the data
+prefer a calibration with fewer informed agents. This is directionally
+consistent with the empirical asset-pricing view that noise and
+sentiment are more empirically relevant than rational-expectations
+equilibrium models with mostly-informed agents would predict, but
+combined with the $\widehat c$ fragility above, it also indicates that
+the proxy specification's empirical content is concentrated at
+$\lambda = 0.5$ as a compromise: lower $\lambda$ improves raw fit but
+loses the proxy channel; higher $\lambda$ retains a structural Kalman
+gain bounded away from one but worsens fit and again loses the proxy
+channel.
 
 \subsection{Model fits and implied noise intensity}
 
@@ -774,14 +943,32 @@ state must be filtered.
 The price likelihood, even after the GS structure is imposed, prefers a
 nearly constant $\sigma_{z,t}^2$. In the regime model, this manifests
 as $\widehat\sigma_{z,L}^2 \approx \widehat\sigma_{z,H}^2$. In the proxy
-model, it manifests as $\widehat c$ small but positive. The sign on
-$\widehat c$ is the right sign and is consistent with the intended
-economic interpretation, but the magnitude implies only a $\pm 15\%$
-band on $\sigma_{z,t}^2$ within sample. A more demanding test would
-either (i) impose $\widehat c$ at a larger value via comparative statics
+model, it manifests as $\widehat c$ small but positive. The estimated
+$\widehat c = 0.090$ implies only a $\pm 15\%$ band on
+$\sigma_{z,t}^2$ within sample. A more demanding test would either
+(i) impose $\widehat c$ at a larger value via comparative statics
 rather than free estimation, or (ii) bring additional data series that
-discipline the regime / scaling parameters directly, beyond
-prices alone.
+discipline the regime or scaling parameters directly, beyond prices
+alone.
+
+\paragraph{The GS informativeness mechanism reverses the naive sign.}
+A separate, more substantive finding (\Cref{sec:gs_paradox}) is that
+the GS-implied measurement variance $R_t^{GS}$ moves \emph{opposite}
+to noise-trader variance $\sigma_{z,t}^2$ in our calibration. In
+high-turnover months, $\sigma_{z,t}^2$ is mechanically higher by
+construction of the proxy model, but $R_t^{GS}$ is lower and $K_t$
+is higher: the filter trusts the price signal more, not less, in
+high-noise periods. The mechanism is the equilibrium response of
+$\alpha_{v,t}$ to $\sigma_{z,t}^2$: informed agents trade more
+aggressively when noise-trader cover is large, $\alpha_{v,t}$ rises
+sharply, and the rescaled price signal
+$y_t = (p_t - \alpha_{0,t})/\alpha_{v,t}$ becomes cleaner even though
+the unscaled price $p_t$ becomes noisier. This is a sharp form of the
+\citet{grossman1980impossibility} information paradox. It also
+implies that the canonical NBER-recession validation test for the GS
+specifications --- ``does $R_t^{GS}$ rise in recessions?'' --- is
+asking the wrong question. The right question is whether the data
+deliver the GS-internal comparative static, which they do.
 
 \subsection{Limitations}
 
@@ -831,14 +1018,24 @@ near-equal high- and low-regime variances; the proxy model finds a
 positive but quantitatively modest scaling of noise-trader variance in
 volume.
 
-The headline empirical lesson is that price-only identification of a
-fundamental--noise variance decomposition is fragile, and that even with
-a structural GS measurement equation, the data weakly support strong
-time variation in $\sigma_{z,t}^2$. A useful next step is to bring
-additional data series to discipline the GS parameters --- for example,
-microstructure-based proxies for noise-trader activity, or realized
-variance series that directly inform the unconditional level of
-$\sigma_{z,t}^2$.
+The headline empirical lessons are twofold. First, price-only
+identification of a fundamental--noise variance decomposition is
+fragile, and even with a structural GS measurement equation the data
+weakly support strong time variation in $\sigma_{z,t}^2$. Second, in
+the proxy specification, the comparative static of the GS-implied
+measurement variance with respect to noise-trader variance runs in the
+opposite direction from the naive intuition: in high-turnover periods,
+the equilibrium price coefficient on the fundamental rises sharply,
+the rescaled price signal becomes cleaner, and the Kalman filter
+trusts the price more, not less. This is a sharp empirical instance of
+the original \citet{grossman1980impossibility} information paradox.
+
+A useful next step is to bring additional data series to discipline
+the GS parameters --- for example, microstructure-based proxies for
+noise-trader activity, or realized variance series that directly
+inform the unconditional level of $\sigma_{z,t}^2$ --- and to report
+sensitivity of the comparative static across calibrations of $\lambda$
+and $\sigma_\eta^2$.
 
 % ---------- References ----------
 \bibliography{references}

@@ -97,12 +97,38 @@ def fig5_fit(panel: pd.DataFrame,
     fig.tight_layout(); fig.savefig(path); plt.close(fig)
 
 
+def fig7_lambda_sensitivity(panel: pd.DataFrame, results: list,
+                            path: Path = FIGDIR / "fig7_lambda_sensitivity.pdf"):
+    """Two-panel sensitivity plot: R_t^GS and K_t across lambda values.
+
+    `results` is a list of dicts with keys: lam, R_t, K_t.
+    """
+    fig, (ax_R, ax_K) = plt.subplots(2, 1, figsize=(8, 5.6), sharex=True)
+    palette = ["C0", "C2", "C3"]
+    for color, r in zip(palette, results):
+        lab = fr"$\lambda={r['lam']:.2f}$"
+        ax_R.plot(panel.index, r["R_t"], color=color, lw=0.9, label=lab)
+        ax_K.plot(panel.index, r["K_t"], color=color, lw=0.9, label=lab)
+    for ax in (ax_R, ax_K):
+        _shade_recessions(ax, panel.index, panel["USREC"].fillna(0).values.astype(bool))
+        ax.legend(loc="best", fontsize=8)
+        ax.grid(alpha=0.3)
+    ax_R.set_yscale("log")
+    ax_R.set_ylabel(r"$R_t^{GS}$ (log scale)")
+    ax_K.set_ylabel(r"$K_t$")
+    ax_R.set_title(r"Proxy GS-Kalman: $R_t^{GS}$ across $\lambda \in \{0.3,0.5,0.7\}$")
+    ax_K.set_title(r"Proxy GS-Kalman: $K_t$ across $\lambda$")
+    fig.tight_layout(); fig.savefig(path); plt.close(fig)
+
+
+
+
 def fig6_proxy_intensity(panel: pd.DataFrame, c_hat: float,
                          path: Path = FIGDIR / "fig6_proxy_intensity.pdf"):
     """Proxy model's implied log noise-trader intensity, c_hat * q_t.
 
-    This is the structural analog of the old 2-state model's filtered n_hat_t,
-    but pinned down by observed turnover rather than filtered from q_t.
+    This is the structural analog of a filtered noise-intensity state but
+    pinned down by observed turnover.
     """
     intensity = c_hat * panel["q"].values
     fig, ax = plt.subplots(figsize=(8, 3.2))
