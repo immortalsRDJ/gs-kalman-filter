@@ -2,8 +2,8 @@
 \toprule
 Specification & \# params & $\log L$ & AIC & BIC \\
 \midrule
-Vanilla Kalman (constant $R$, estimated) & 3 & 1527.87 & -3049.74 & -3035.61 \\
-One-state GS-Kalman (constant $\sigma_z^2$) & 2 & 1812.95 & -3621.90 & -3612.47 \\
-Two-state GS-Kalman ($n_t$ drives $\sigma_{z,t}^2$) & 6 & 3112.96 & -6213.92 & -6185.65 \\
+Vanilla Kalman (constant $R$, diagnostic) & 3 & 1527.87 & -3049.74 & -3035.61 \\
+Regime GS-Kalman ($\sigma_{z,t}^2$ via NBER $D_t$) & 4 & -1135.60 & 2279.21 & 2298.06 \\
+Proxy GS-Kalman ($\sigma_{z,t}^2=\sigma_{z0}^2 e^{c q_t}$) & 4 & -1162.28 & 2332.56 & 2351.41 \\
 \bottomrule
 \end{tabular}

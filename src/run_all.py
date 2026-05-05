@@ -13,12 +13,13 @@ import pandas as pd
 
 from .data_loader import build_panel
 from .estimation import (
-    DeepParams, calibrate_sigma_eps2_from_vanilla, calibrate_sigma_z2_to_match_var,
-    fit_one_state_gs, fit_two_state_gs, fit_vanilla, latent_state_unconditional_variance,
+    DeepParams, calibrate_sigma_eps2_from_vanilla,
+    fit_proxy_gs, fit_regime_gs, fit_vanilla,
+    latent_state_unconditional_variance,
 )
-from .kalman import kf_gs_one_state, kf_gs_two_state, kf_vanilla, rts_smoother
+from .kalman import kf_gs_proxy, kf_gs_regime, kf_vanilla, rts_smoother
 from .plots import (
-    fig1_price, fig2_vhat, fig3_Rt, fig4_Kt, fig5_fit, fig6_noiseshare,
+    fig1_price, fig2_vhat, fig3_Rt, fig4_Kt, fig5_fit, fig6_proxy_intensity,
 )
 from .tables import write_modelcomp, write_recession_validation
 
@@ -28,11 +29,12 @@ OUT = ROOT / "output"
 
 def main(rebuild: bool = False) -> None:
     panel = build_panel(rebuild=rebuild)
-    panel = panel.dropna(subset=["p", "q"]).copy()
+    panel = panel.dropna(subset=["p", "q", "USREC"]).copy()
     print(f"Panel: {panel.shape[0]} rows from {panel.index.min().date()} to {panel.index.max().date()}")
 
     p_demean = (panel["p"] - panel["p"].mean()).values
     q = panel["q"].values
+    D = panel["USREC"].fillna(0).astype(int).values
 
     var_p = float(np.var(p_demean, ddof=1))
     fit_v = fit_vanilla(p_demean)
@@ -55,60 +57,48 @@ def main(rebuild: bool = False) -> None:
         gamma=2.0,
         sigma_v2_floor=var_p,  # GS always uses sigma_v^2 >= var(p)
     )
+    print(f"Rf = {deep.Rf:.6f} (no sigma_z calibration to vanilla R)")
 
-    deep.sigma_z2 = calibrate_sigma_z2_to_match_var(
-        p_demean,
-        deep,
-        rho_v=fit_v.theta["rho_v"],
-        sigma_xi2=fit_v.theta["sigma_xi2"],
-        target_R=fit_v.theta["R"],
-    )
-    deep.sigma_z0_2 = deep.sigma_z2
-    print(
-        f"Calibrated sigma_z^2 = sigma_z0^2 = {deep.sigma_z2:.4f} "
-        f"to match vanilla R = {fit_v.theta['R']:.4f}; Rf = {deep.Rf:.6f}"
-    )
-
-    fit_g1 = fit_one_state_gs(p_demean, deep)
-    fit_g2 = fit_two_state_gs(p_demean, q, deep)
-    print(f"Vanilla:  loglik={fit_v.loglik:.2f}  AIC={fit_v.aic:.2f}  theta={fit_v.theta}")
-    print(f"GS 1-st:  loglik={fit_g1.loglik:.2f}  AIC={fit_g1.aic:.2f}  theta={fit_g1.theta}")
-    print(f"GS 2-st:  loglik={fit_g2.loglik:.2f}  AIC={fit_g2.aic:.2f}  theta={fit_g2.theta}")
+    fit_r = fit_regime_gs(p_demean, D, deep)
+    fit_p = fit_proxy_gs(p_demean, q, deep)
+    print(f"Vanilla:    loglik={fit_v.loglik:.2f}  AIC={fit_v.aic:.2f}  theta={fit_v.theta}")
+    print(f"Regime GS:  loglik={fit_r.loglik:.2f}  AIC={fit_r.aic:.2f}  theta={fit_r.theta}")
+    print(f"Proxy  GS:  loglik={fit_p.loglik:.2f}  AIC={fit_p.aic:.2f}  theta={fit_p.theta}")
 
     out_v = kf_vanilla(p_demean, fit_v.theta["rho_v"], fit_v.theta["sigma_xi2"], fit_v.theta["R"])
-    out_g1 = kf_gs_one_state(p_demean, fit_g1.theta["rho_v"], fit_g1.theta["sigma_xi2"], deep)
-    out_g2 = kf_gs_two_state(p_demean, q, fit_g2.theta, deep)
+    out_r = kf_gs_regime(p_demean, D, fit_r.theta, deep)
+    out_p = kf_gs_proxy(p_demean, q, fit_p.theta, deep)
 
-    v_smooth_g1, _ = rts_smoother(out_g1, fit_g1.theta["rho_v"])
+    v_smooth_v, _ = rts_smoother(out_v, fit_v.theta["rho_v"])
 
     p_bar = float(panel["p"].mean())
     p_van = out_v.v_filt + p_bar
-    p_g1 = out_g1.alpha_v_t * out_g1.v_filt + p_bar
-    p_g2 = out_g2.alpha_v_t * out_g2.v_filt + p_bar
-    v_smooth_g1_p = out_g1.alpha_v_t * v_smooth_g1 + p_bar
+    p_reg = out_r.alpha_v_t * out_r.v_filt + p_bar
+    p_pro = out_p.alpha_v_t * out_p.v_filt + p_bar
+    v_smooth_v_p = v_smooth_v + p_bar
 
     fig1_price(panel)
-    fig2_vhat(panel, v_smooth_g1_p)
-    fig3_Rt(panel, fit_v.theta["R"], out_g1.R_t, out_g2.R_t)
-    fig4_Kt(panel, out_v.K, out_g1.K, out_g2.K)
-    fig5_fit(panel, p_van, p_g1, p_g2)
-    fig6_noiseshare(panel, out_g2.n_filt)
+    fig2_vhat(panel, v_smooth_v_p, fit_v.theta["R"])
+    fig3_Rt(panel, fit_v.theta["R"], out_r.R_t, out_p.R_t)
+    fig4_Kt(panel, out_v.K, out_r.K, out_p.K)
+    fig5_fit(panel, p_van, p_reg, p_pro)
+    fig6_proxy_intensity(panel, fit_p.theta["c"])
 
     rows = [
-        {"spec": "Vanilla Kalman (constant $R$, estimated)",
+        {"spec": "Vanilla Kalman (constant $R$, diagnostic)",
          "n_params": fit_v.n_params, "loglik": fit_v.loglik, "aic": fit_v.aic, "bic": fit_v.bic},
-        {"spec": "One-state GS-Kalman (constant $\\sigma_z^2$)",
-         "n_params": fit_g1.n_params, "loglik": fit_g1.loglik, "aic": fit_g1.aic, "bic": fit_g1.bic},
-        {"spec": "Two-state GS-Kalman ($n_t$ drives $\\sigma_{z,t}^2$)",
-         "n_params": fit_g2.n_params, "loglik": fit_g2.loglik, "aic": fit_g2.aic, "bic": fit_g2.bic},
+        {"spec": "Regime GS-Kalman ($\\sigma_{z,t}^2$ via NBER $D_t$)",
+         "n_params": fit_r.n_params, "loglik": fit_r.loglik, "aic": fit_r.aic, "bic": fit_r.bic},
+        {"spec": "Proxy GS-Kalman ($\\sigma_{z,t}^2=\\sigma_{z0}^2 e^{c q_t}$)",
+         "n_params": fit_p.n_params, "loglik": fit_p.loglik, "aic": fit_p.aic, "bic": fit_p.bic},
     ]
     write_modelcomp(rows)
-    write_recession_validation(panel, out_g2.n_filt, out_g2.R_t, out_g2.K)
+    write_recession_validation(panel, out_r.R_t, out_r.K, out_p.R_t, out_p.K)
 
     estimates = {
         "vanilla": fit_v.theta | {"loglik": fit_v.loglik, "aic": fit_v.aic, "bic": fit_v.bic},
-        "gs_one_state": fit_g1.theta | {"loglik": fit_g1.loglik, "aic": fit_g1.aic, "bic": fit_g1.bic},
-        "gs_two_state": fit_g2.theta | {"loglik": fit_g2.loglik, "aic": fit_g2.aic, "bic": fit_g2.bic},
+        "regime_gs": fit_r.theta | {"loglik": fit_r.loglik, "aic": fit_r.aic, "bic": fit_r.bic},
+        "proxy_gs":  fit_p.theta | {"loglik": fit_p.loglik, "aic": fit_p.aic, "bic": fit_p.bic},
         "deep_params": deep.__dict__,
     }
     (OUT / "estimates.json").write_text(json.dumps(estimates, indent=2, default=float))

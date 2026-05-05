@@ -22,14 +22,22 @@ def write_modelcomp(rows: list[dict],
     path.write_text(tex)
 
 
-def write_recession_validation(panel: pd.DataFrame, n_filt: np.ndarray,
-                               R_gs2: np.ndarray, K_gs2: np.ndarray,
+def write_recession_validation(panel: pd.DataFrame,
+                               R_reg: np.ndarray, K_reg: np.ndarray,
+                               R_pro: np.ndarray, K_pro: np.ndarray,
                                path: Path = TBLDIR / "tab_recession_validation.tex") -> None:
+    """Compare R_t and K_t in NBER recessions vs expansions for both GS specs.
+
+    Expected pattern: R_recession > R_expansion, K_recession < K_expansion.
+    """
     rec = panel["USREC"].fillna(0).values.astype(bool)
     rows = []
-    for stat_name, series in [("Average filtered $n_t$", n_filt),
-                              ("Average GS-implied $R_t$", R_gs2),
-                              ("Average Kalman gain $K_t$", K_gs2)]:
+    for stat_name, series in [
+        ("Regime GS: average $R_t^{GS}$", R_reg),
+        ("Regime GS: average $K_t$",       K_reg),
+        ("Proxy GS: average $R_t^{GS}$",  R_pro),
+        ("Proxy GS: average $K_t$",        K_pro),
+    ]:
         rows.append({
             "Statistic": stat_name,
             "Recessions": float(np.nanmean(series[rec])),

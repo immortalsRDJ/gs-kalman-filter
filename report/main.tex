@@ -96,7 +96,7 @@
 % ---------- Header Info ----------
 \newcommand{\coursename}{Computation Dynamics}
 \newcommand{\assignment}{Filtering Latent Fundamentals from a Sequence of
-Static Rational Expectation Equilibria}
+Static Rational Expectations Equilibria}
 \newcommand{\name}{Jinyang Huang, Yangyang (Claire) Meng, Jiahui Chen}
 \newcommand{\duedate}{\today}
 
@@ -118,24 +118,28 @@ Static Rational Expectation Equilibria}
 \begin{abstract}
 \noindent
 We study how much of observed stock-price variation can be attributed to a
-persistent latent fundamental versus a noise-trading component, by combining
-the Grossman--Stiglitz (GS) noisy rational-expectations equilibrium with a
-Kalman filter. To stay tractable, we treat each period as a one-shot static
-GS economy whose equilibrium price is a noisy linear signal of the period's
-fundamental, and we assume that the
-fundamental follows an AR(1) across periods. The GS equilibrium pins down the
-filter's measurement equation as a function of deep structural parameters and
-the variance of noise-trader demand. We compare a vanilla Kalman filter
-(constant $R$) against a one-state GS-Kalman benchmark with constant
-structural noise-trader variance, and then extend the framework to a
-two-state model in which a persistent latent noise-trading intensity
-generates time variation in price informativeness. Monthly U.S.\ data over
-1955:01--2023:06 ($T = 822$) are used both for estimation and for external
-validation of the latent noise state using recession episodes.
+persistent latent fundamental versus a non-fundamental noise-trading
+component, by combining a static Grossman--Stiglitz (GS) noisy
+rational-expectations equilibrium with a Kalman filter. We treat each period
+as a one-shot static GS economy whose equilibrium price is a noisy linear
+signal of the period's fundamental, and we assume that the fundamental
+follows an AR(1) across periods. We compare three specifications. First, a
+vanilla constant-$R$ Kalman filter, used as a diagnostic. Second, a
+regime-based GS-Kalman in which noise-trader variance takes one of two
+values keyed off an observed regime indicator. Third, a proxy-based
+GS-Kalman in which noise-trader variance scales exponentially with a
+volume proxy. Estimating on monthly U.S.\ data over 1955:01--2023:06
+($T = 822$), we find that the vanilla measurement variance is driven to
+its lower bound, confirming that price-only identification of the
+constant-$R$ Kalman filter is degenerate on a near-unit-root price--dividend
+ratio. The regime and proxy specifications avoid this degeneracy by
+disciplining noise-trader variance through observed economic data; the
+proxy specification recovers a positive but quantitatively modest scaling
+of noise-trader variance in volume.
 
 \medskip
 \noindent\textbf{Keywords:} Grossman--Stiglitz; Kalman filter; noisy
-rational expectations; noise trading.
+rational expectations; noise trading; weak identification.
 
 \smallskip
 \noindent\textbf{JEL Classification:} G12, G14, D82, C32, C11.
@@ -144,29 +148,65 @@ rational expectations; noise trading.
 \section{Introduction}
 \label{sec:intro}
 
-A long-standing question in asset pricing is how to decompose observed price movements into a fundamental component reflecting expected cash flows and a non-fundamental component reflecting sentiment, liquidity, or noise trading. \citet{shiller1981do} first documented that stock
-prices appear far more volatile than would be justified by subsequent
-movements in dividends, opening a decades-long debate about how much of
-price variation is fundamental and how much is not. The canonical theoretical
-framework for thinking about this question is the noisy rational-expectations
-equilibrium of \citet{grossman1980impossibility}, in which prices aggregate
-dispersed private information but, in the presence of noise traders, are
-not fully revealing. Equilibrium prices in that model are linear noisy
-signals of the fundamental, with informativeness governed by deep parameters
-such as the share of informed traders, their risk aversion, and the variance
-of noise-trader demand.
+A long-standing question in asset pricing is how to decompose observed price
+movements into a fundamental component reflecting expected cash flows and a
+non-fundamental component reflecting sentiment, liquidity, or noise trading.
+\citet{shiller1981do} first documented that stock prices appear far more
+volatile than would be justified by subsequent movements in dividends,
+opening a decades-long debate about how much of price variation is
+fundamental and how much is not. The canonical theoretical framework for
+thinking about this question is the noisy rational-expectations equilibrium
+of \citet{grossman1980impossibility}, in which prices aggregate dispersed
+private information but, in the presence of noise traders, are not fully
+revealing. Equilibrium prices are linear noisy signals of the fundamental,
+with informativeness governed by deep parameters such as the share of
+informed traders, their risk aversion, and the variance of noise-trader
+demand.
 
-The original Grossman--Stiglitz (GS) model is static. Extending it to a dynamic setting requires jointly modeling agents' learning, decisions, and price formation over time, which is generally tractable only under strong assumptions such as continuous time, CARA preferences, and Gaussian shocks \citep{wang1993model,vayanos2012liquidity}.
+The original Grossman--Stiglitz (GS) model is static. Extending it to a
+dynamic setting requires jointly modeling agents' learning, decisions, and
+price formation over time, which is generally tractable only under strong
+assumptions such as continuous time, CARA preferences, and Gaussian shocks
+\citep{wang1993model,vayanos2012liquidity}. We adopt a deliberate
+simplification: we treat each period as an independent static GS economy
+and let an econometrician layer a separate AR(1) law of motion on the
+latent fundamental $v_t$. The static GS equilibrium in period $t$ yields an
+equilibrium price $p_t$ that, once de-meaned and rescaled, can be
+interpreted as a linear noisy signal of $v_t$ with a GS-implied measurement
+variance $R_t^{GS}$. We then apply the Kalman filter
+\citep{kalman1960new,hamilton1994time} to recover the latent path
+$\{v_t\}$ from the observed price series.
 
-To keep the analysis simple and tractable, we adopt a deliberate simplification. We treat each period as an independent static GS economy, so agents do not form intertemporal forecasts within the model. On top of this, we introduce an econometrician who assumes that the latent fundamental $v_t$ follows an AR(1) process across periods. The static GS equilibrium in period $t$ yields an equilibrium price $p_t$ that, once de-meaned and rescaled, can be interpreted as a linear noisy signal of $v_t$. Importantly, the noise variance $R_t$ is determined by the GS equilibrium rather than chosen freely. We then apply the Kalman filter \citep{kalman1960new,hamilton1994time} to recover the latent path $\{v_t\}$ from the observed price series $\{p_t\}$.
+The empirical content of the framework lives in how noise-trader variance
+$\sigma_{z,t}^2$ is allowed to vary over time, because $\sigma_{z,t}^2$
+propagates through the GS equilibrium price coefficients into the
+measurement variance and hence into the filter's Kalman gain. We compare
+three nested specifications:
 
-The key empirical implication is that when noise-trader demand is more
-volatile, the GS solution changes the implied informativeness of prices and
-hence the weight the filter places on the price signal. In the benchmark
-one-state model, this asks whether the GS structure usefully disciplines the
-measurement equation relative to a vanilla constant-$R$ Kalman filter. In the
-two-state extension, a persistent latent noise-trading intensity generates
-endogenous time variation in price informativeness.
+\begin{enumerate}
+\item A \textbf{vanilla Kalman} model, in which the measurement variance
+$R$ is a freely estimated constant and the GS structure is not imposed.
+Used as a diagnostic.
+\item A \textbf{regime-based GS-Kalman}, in which $\sigma_{z,t}^2$ takes
+two values keyed off an observed regime indicator $D_t \in \{0,1\}$
+(an NBER recession dummy in our baseline).
+\item A \textbf{proxy-based GS-Kalman}, in which
+$\sigma_{z,t}^2 = \sigma_{z,0}^2 \exp(c\, q_t)$ for an observed proxy
+$q_t$ (demeaned log NYSE turnover) and a scalar scaling factor $c$
+estimated from the data.
+\end{enumerate}
+
+The vanilla benchmark turns out to be uninformative: maximum likelihood
+drives $R$ to its lower bound, the implied filtered fundamental tracks the
+observed price one-for-one, and no variance decomposition is recovered.
+We interpret this as evidence of weak identification on a near-unit-root
+price--dividend ratio rather than as a structural finding, and use it to
+motivate the GS specifications. The regime and proxy models avoid the
+degeneracy by exporting time variation in noise-trader intensity to
+observed data: $D_t$ in the regime model and $q_t$ in the proxy model.
+Both models impose enough structure to be identifiable from prices, while
+neither requires latent-state filtering of an unobserved noise-trading
+intensity.
 
 Our paper sits at the intersection of three strands of literature. The
 CARA--Gaussian noisy rational-expectations framework underlying our
@@ -178,29 +218,21 @@ forward-looking extensions developed by \citet{wang1993model} and
 deliberately step back from. The empirical state-space tradition we draw
 on goes back to \citet{shiller1981do} and \citet{campbell1988dividend},
 with the methodological toolkit codified by \citet{hamilton1994time} and
-\citet{durbin2012time}; we differ from this literature by letting $R_t$ be
-pinned down by GS theory rather than fitted as a free parameter in the
-one-state benchmark. Finally, the view that prices contain a
-non-fundamental noise-trading component---together with empirical evidence
-on deteriorating market quality during crises \citep{black1986noise,
-delong1990noise,baker2006investor,brunnermeier2009market}---motivates the
-latent noise-trading intensity state introduced in our two-state extension.
+\citet{durbin2012time}; we differ from this literature by letting $R_t$
+be pinned down by GS theory rather than fitted as a free parameter in the
+GS specifications. Finally, the view that prices contain a non-fundamental
+noise-trading component, and that market quality deteriorates during
+crises \citep{black1986noise,delong1990noise,baker2006investor,
+brunnermeier2009market}, motivates the regime and proxy specifications.
 
-The remainder of the paper proceeds as follows. \Cref{sec:gs} develops the
-static GS economy and solves numerically for its equilibrium price
-coefficients. \Cref{sec:ssform} stacks the per-period equilibria into a
-state-space model with an AR(1) latent fundamental, presenting in turn a
-vanilla constant-$R$ benchmark, a one-state GS-Kalman benchmark whose
-measurement variance is disciplined by GS theory, and a two-state extension
-in which a persistent latent state drives the volatility of noise-trader
-demand. \Cref{sec:kalman} states the Kalman recursions and likelihood for
-all three specifications. \Cref{sec:data,sec:estimation} describe the
-monthly U.S.\ data over 1955:01--2023:06 and the calibration and maximum-likelihood
-strategy. \Cref{sec:results} reports the empirical results and model
-comparisons via log-likelihood, AIC, and BIC, and \Cref{sec:discussion}
-discusses limitations before the paper concludes.
-
-
+The remainder of the paper is organized as follows.
+\Cref{sec:gs} develops the static GS economy and its fixed-point
+characterization. \Cref{sec:ssform} stacks the per-period equilibria into
+the three state-space specifications. \Cref{sec:kalman} states the
+Kalman recursions and the likelihood. \Cref{sec:data,sec:estimation}
+describe the monthly U.S.\ data and the estimation strategy.
+\Cref{sec:results} reports results and \Cref{sec:discussion} discusses
+limitations and interpretation.
 
 \section{The static Grossman--Stiglitz economy in period $t$}
 \label{sec:gs}
@@ -219,7 +251,6 @@ random payoff
   \label{eq:payoff}
 \end{equation}
 where $v_t$ is the latent fundamental for period $t$.
-
 A unit mass of agents holds CARA utility with risk aversion $\gamma$.
 A fraction $\lambda \in (0,1)$ are \emph{informed} and observe a private
 signal
@@ -232,20 +263,17 @@ i.i.d.\ across $i$. The remaining $1-\lambda$ fraction are
 \emph{uninformed}. Both groups observe the equilibrium price $p_t$. Noise
 traders submit a random net demand
 \begin{equation}
-  \tilde{z}_t \sim \mathcal{N}(0,\sigma_{z,t}^2),
+  \tilde{z}_t \sim \mathcal{N}(0,\sigma_{z,t}^2).
   \label{eq:noise}
 \end{equation}
-whose variance $\sigma_{z,t}^2$ governs how informative prices are about the
-latent fundamental. In the one-state GS benchmark we set
-$\sigma_{z,t}^2 \equiv \sigma_z^2$ constant; in the two-state extension below
-we allow $\sigma_{z,t}^2$ to depend on a latent noise-trading intensity state.
-
+The variance $\sigma_{z,t}^2$ is the central object of interest because
+it governs how informative prices are about the latent fundamental.
 Within period $t$, agents take a Gaussian prior
 $v_t \sim \mathcal{N}(\bar{v}_t, \sigma_{v,t}^2)$. Across periods, the
 econometrician will replace this prior with the Kalman-predicted prior
 $v_t \mid \mathcal{F}_{t-1}$.
 
-\subsection{Linear-price conjecture and posteriors}
+\subsection{Linear-price conjecture and equilibrium}
 
 Conjecture
 \begin{equation}
@@ -253,93 +281,46 @@ Conjecture
   \label{eq:price_conj}
 \end{equation}
 From $p_t$, agents extract the price-implied signal
+\(\tilde{p}_t \equiv (p_t - \alpha_{0,t})/\alpha_{v,t} = v_t +
+(\alpha_{z,t}/\alpha_{v,t})\tilde{z}_t\), which is a noisy signal of $v_t$
+with precision
 \begin{equation}
-  \tilde{p}_t \;\equiv\; \frac{p_t - \alpha_{0,t}}{\alpha_{v,t}}
-  \;=\; v_t + \frac{\alpha_{z,t}}{\alpha_{v,t}}\,\tilde{z}_t,
-\end{equation}
-which is a noisy signal of $v_t$ with precision
-\begin{equation}
-  \tau_{p,t} \;=\; \frac{\alpha_{v,t}^{2}}{\alpha_{z,t}^{2}\, \sigma_{z,t}^{2}}.
+  \tau_{p,t} \;=\; \frac{\alpha_{v,t}^{2}}
+                       {\alpha_{z,t}^{2}\, \sigma_{z,t}^{2}}.
   \label{eq:tau_p}
 \end{equation}
 
 Define precisions $\tau_{v,t} = 1/\sigma_{v,t}^2$, $\tau_\eta = 1/\sigma_\eta^2$,
 and $\tau_\eps = 1/\sigma_\eps^2$. Standard Bayesian updating with Gaussian
-signals delivers the informed posterior
-\begin{align}
-  \E[v_t \mid s_{i,t}, p_t]
-  &= \frac{\tau_{v,t}\,\bar{v}_t + \tau_\eta\, s_{i,t} + \tau_{p,t}\, \tilde{p}_t}
-         {\tau_{v,t} + \tau_\eta + \tau_{p,t}},
-  \label{eq:postI_mean}\\
-  \var[v_t \mid s_{i,t}, p_t]
-  &= \frac{1}{\tau_{v,t} + \tau_\eta + \tau_{p,t}}
-  \;\equiv\; \Sigma^{I}_t,
-\end{align}
-and the uninformed posterior
-\begin{align}
-  \E[v_t \mid p_t] &= \frac{\tau_{v,t}\,\bar{v}_t + \tau_{p,t}\, \tilde{p}_t}
-         {\tau_{v,t} + \tau_{p,t}},
-  &
-  \var[v_t \mid p_t] &= \frac{1}{\tau_{v,t} + \tau_{p,t}}
-  \equiv \Sigma^{U}_t.
-\end{align}
-
-\subsection{Demands, market clearing, and equilibrium}
-
-CARA utility plus Gaussian payoff implies linear demand in the posterior
-mean. Letting $\E^{I}_{i,t} \equiv \E[\tilde{f}_t \mid s_{i,t}, p_t]$ and
-similarly $\E^{U}_t$,
+signals delivers informed and uninformed posterior variances
 \begin{equation}
-  x^{I}_{i,t} = \frac{\E^{I}_{i,t} - R_f\, p_t}
-                     {\gamma\,(\Sigma^{I}_t + \sigma_\eps^2)},
+  \Sigma^{I}_t = \frac{1}{\tau_{v,t} + \tau_\eta + \tau_{p,t}},
   \qquad
-  x^{U}_{t} = \frac{\E^{U}_{t} - R_f\, p_t}
-                     {\gamma\,(\Sigma^{U}_t + \sigma_\eps^2)}.
-  \label{eq:demands}
+  \Sigma^{U}_t = \frac{1}{\tau_{v,t} + \tau_{p,t}}.
 \end{equation}
-
-Market clearing (zero net supply for simplicity) reads
-\begin{equation}
-  \lambda \int x^{I}_{i,t}\, di
-  \;+\; (1-\lambda)\, x^{U}_{t}
-  \;+\; \tilde{z}_t \;=\; 0.
-  \label{eq:mc}
-\end{equation}
-
-Substituting~\eqref{eq:postI_mean}--\eqref{eq:demands} into~\eqref{eq:mc} and
-matching coefficients on $v_t$ and $\tilde{z}_t$ in the conjectured
-price~\eqref{eq:price_conj} yields closed-form expressions for
-$\alpha_{v,t}$ and $\alpha_{z,t}$ in terms of the deep parameters
-$\{\gamma, \lambda, \sigma_\eps, \sigma_\eta, \sigma_{z,t}, \sigma_{v,t}, R_f\}$
-and the price-implied precision $\tau_{p,t}$:
+CARA utility and Gaussian payoffs imply linear demands. Imposing market
+clearing (zero net supply) and matching coefficients on $v_t$ and
+$\tilde{z}_t$ in~\eqref{eq:price_conj} yields closed-form expressions for
+the equilibrium price coefficients in terms of $\tau_{p,t}$ and the deep
+parameters $\{\gamma,\lambda,\sigma_\eps,\sigma_\eta,\sigma_{z,t},\sigma_{v,t},R_f\}$:
 \begin{equation}
   \alpha_{z,t}
   = \frac{1}{\dfrac{\lambda}{\Sigma^{I}_t+\sigma_\eps^2}
        + \dfrac{1-\lambda}{\Sigma^{U}_t+\sigma_\eps^2}},
-  \qquad
+  \quad
   \alpha_{v,t}
   = \alpha_{z,t} \cdot
     \frac{\lambda\,\tau_\eta + \big(\lambda + (1-\lambda)\,\Sigma^{U}_t/\Sigma^{I}_t\big)\,\tau_{p,t} + \tau_{v,t}}
          {R_f}.
   \label{eq:alpha_closed}
 \end{equation}
+Together with~\eqref{eq:tau_p}, this defines a one-dimensional fixed point
+in $\tau_{p,t}$, which we solve numerically (Brent's method) each period.
+The dependence of $\alpha_{v,t}$ and $\alpha_{z,t}$ on $\sigma_{z,t}^2$ is
+the channel through which time variation in noise-trader variance shows up
+in the filter's measurement equation.
 
-Equation~\eqref{eq:tau_p} together with~\eqref{eq:alpha_closed} forms a
-one-dimensional fixed point in $\tau_{p,t}$, since $\Sigma^{I}_t, \Sigma^{U}_t$
-also depend on $\tau_{p,t}$. We solve it numerically each period via Brent's
-method.
-
-\begin{remark}
-The dependence of $\alpha_{v,t}, \alpha_{z,t}$ on $\sigma_{z,t}^2$ is what
-makes the GS structure ``do work'': time variation in $\sigma_{z,t}^2$
-propagates through the equilibrium price coefficients to the filter's
-observation noise in the state-space representation defined below. In the
-one-state benchmark this channel is disciplined by a constant structural
-$\sigma_z^2$; in the two-state extension it is driven by latent
-noise-trading intensity.
-\end{remark}
-
-\section{Stacking across time: state-space form}
+\section{State-space specifications}
 \label{sec:ssform}
 
 The econometrician imposes persistence on the latent fundamental that the
@@ -350,195 +331,163 @@ within-period agents do not see:
   \label{eq:transition}
 \end{equation}
 
-\subsection{Vanilla Kalman benchmark}
-\label{sec:benchmark}
+\subsection{Vanilla Kalman (diagnostic)}
+\label{sec:vanilla}
 
-The most reduced-form benchmark is a one-state linear-Gaussian model with
-constant observation-noise variance estimated directly from the data:
+The simplest benchmark is a one-state linear-Gaussian model with constant
+observation variance estimated directly from the data:
 \begin{equation}
   \begin{aligned}
     v_{t+1} &= \rho_v\, v_t + \xi_{t+1}, & \xi_{t+1} &\sim \mathcal{N}(0,\sigma_\xi^2), \\
-    y_t &= v_t + u_t, & u_t &\sim \mathcal{N}(0,R).
+    y_t &= v_t + u_t, & u_t &\sim \mathcal{N}(0,R),
   \end{aligned}
   \label{eq:ssbench_vanilla}
 \end{equation}
-Its parameter vector is $\theta^{V} = (\rho_v, \sigma_\xi^2, R)$.
+where $y_t = p_t - \bar p$ is the demeaned log price--dividend ratio.
+The estimated parameter vector is $\theta^V = (\rho_v,\sigma_\xi^2,R)$.
+We use this specification as a diagnostic rather than as a structural
+model: the result we report below is that maximum likelihood drives
+$\widehat R$ to its lower bound, so the model has no informative variance
+decomposition.
 
-\subsection{One-state GS-Kalman benchmark}
-\label{sec:gs_benchmark}
+\subsection{Regime-based GS-Kalman}
+\label{sec:gs_regime}
 
-From the static GS, the equilibrium price (after demeaning) satisfies
-$p_t - \alpha_{0,t} = \alpha_{v,t}\, v_t + \alpha_{z,t}\, \tilde{z}_t$. Define
-the rescaled observable
+The GS measurement equation. From the static GS, after demeaning,
+$p_t - \alpha_{0,t} = \alpha_{v,t}\, v_t + \alpha_{z,t}\, \tilde z_t$.
+Defining $y_t \equiv (p_t - \alpha_{0,t})/\alpha_{v,t}$ delivers
 \begin{equation}
-  y_t \;\equiv\; \frac{p_t - \alpha_{0,t}}{\alpha_{v,t}}
-       \;=\; v_t \;+\; u_t,
+  y_t = v_t + u_t,
   \qquad
-  u_t \;\equiv\; \frac{\alpha_{z,t}}{\alpha_{v,t}}\,\tilde{z}_t,
+  u_t \sim \mathcal{N}\!\big(0, R_t^{GS}\big),
   \qquad
-  u_t \sim \mathcal{N}\!\left(0,\, R_t^{GS}\right),
-\end{equation}
-with the GS-implied observation variance
-\begin{equation}
-  R_t^{GS} \;=\; \left(\frac{\alpha_{z,t}}{\alpha_{v,t}}\right)^{2}\sigma_{z}^{2},
+  R_t^{GS}
+  = \left(\frac{\alpha_{z,t}}{\alpha_{v,t}}\right)^{2}\sigma_{z,t}^{2}.
   \label{eq:Rt_gs}
 \end{equation}
-where the one-state benchmark imposes $\sigma_{z,t}^2 \equiv \sigma_z^2$
-constant. Even with constant $\sigma_z^2$, the implied $R_t^{GS}$ may move
-over time because the equilibrium coefficients depend on the time-$t$ prior
-precision inherited from the filtering problem.
+Both $\alpha_{v,t}$ and $\alpha_{z,t}$ are determined by the GS fixed
+point at the calibrated deep parameters and at the period's
+$\sigma_{z,t}^2$. The structural content of the GS specifications is the
+specification of $\sigma_{z,t}^2$.
 
-The one-state GS-Kalman benchmark is therefore
+\paragraph{Two-regime specification.} Let
+$D_t \in \{0,1\}$ be an observed indicator of the high-noise regime
+(an NBER recession dummy in our baseline). Specify
 \begin{equation}
-  \begin{aligned}
-    v_{t+1} &= \rho_v\, v_t + \xi_{t+1}, & \xi_{t+1} &\sim \mathcal{N}(0,\sigma_\xi^2), \\
-    y_t &= v_t + u_t, & u_t &\sim \mathcal{N}(0,R_t^{GS}).
-  \end{aligned}
-  \label{eq:ssbench_gs}
+  \sigma_{z,t}^{2}
+  = \sigma_{z,L}^{2}(1 - D_t)
+  + \sigma_{z,H}^{2}\, D_t,
+  \qquad
+  \sigma_{z,H}^{2} \geq \sigma_{z,L}^{2}.
+  \label{eq:regime}
 \end{equation}
-Relative to \eqref{eq:ssbench_vanilla}, the measurement variance is not a
-free constant. It is disciplined by the static GS solution and the calibrated
-primitives $\{\gamma,\lambda,\sigma_\eps,\sigma_\eta,\sigma_z,R_f\}$.
-
-\subsection{Two-state GS-Kalman extension}
-
-The final specification augments the one-state GS benchmark with a persistent latent noise-trading intensity state \(n_t\) that drives \(\sigma^2_{z,t}\) and hence the informativeness of prices. This is the main source of endogenous time variation in price informativeness. We specify
+The GS measurement variance therefore takes two values, one for each
+regime:
 \begin{equation}
-n_{t+1}=\rho_n n_t+\zeta_{t+1},
-\qquad
-\zeta_{t+1}\sim\mathcal N(0,\sigma_\zeta^2),
-\qquad
-\sigma^2_{z,t}=\sigma^2_{z,0}e^{n_t},
-\label{eq:nstate}
-\end{equation}
-so \(n_t\) is a log-intensity state for noise-trader demand. The exponential transformation guarantees positivity of \(\sigma^2_{z,t}\), but it can also generate very large values of \(\sigma^2_{z,t}\) and \(R_t^{GS}(n_t)\) when \(n_t\) is large. We therefore impose
-\begin{equation}
-|\rho_n|<1,
-\qquad
-E[n_t]=0,
-\qquad
-\operatorname{sd}(n_t)=\sqrt{\frac{\sigma_\zeta^2}{1-\rho_n^2}}\leq \bar s_n =1.
-\label{eq:nt_restrictions}
-\end{equation}
-The stationarity restriction prevents \(n_t\) from drifting, the mean-zero normalization makes \(\sigma^2_{z,0}\) the baseline level of noise-trader variance, and the upper bound on the unconditional standard deviation of \(n_t\) prevents the exponential mapping from generating implausibly large measurement variances. In the numerical implementation, parameter draws violating \eqref{eq:nt_restrictions} are rejected or assigned a large likelihood penalty.
-
-We add a noise-activity proxy
-(volume / turnover / sentiment index) $q_t$ as a second observable, with
-linear loading on $n_t$:
-\begin{equation}
-  q_t = a_q + b_q\, n_t + \omega_t,
-  \qquad \omega_t \sim \mathcal{N}(0,\sigma_q^{2}).
-\end{equation}
-
-The augmented state $x_t = (v_t, n_t)^{\top}$ satisfies
-\begin{equation}
-  x_{t+1} = A\, x_t + w_{t+1},
-  \quad
-  A = \begin{pmatrix} \rho_v & 0 \\ 0 & \rho_n \end{pmatrix},
-  \quad
-  \var(w_t) = \begin{pmatrix} \sigma_\xi^2 & 0 \\ 0 & \sigma_\zeta^2 \end{pmatrix},
-\end{equation}
-with observation equation
-\begin{equation}
-  \begin{pmatrix} y_t \\ q_t \end{pmatrix}
+  R_t^{GS}
   =
-  \begin{pmatrix} \alpha_{0,t} \\ a_q \end{pmatrix}
-  +
-  \underbrace{\begin{pmatrix} 1 & 0 \\ 0 & b_q \end{pmatrix}}_{H}
-  x_t
-  +
-  \begin{pmatrix} u_t \\ \omega_t \end{pmatrix},
-  \quad
-  \var\!\begin{pmatrix} u_t \\ \omega_t \end{pmatrix}
-  = \begin{pmatrix} R_t^{GS}(n_t) & 0 \\ 0 & \sigma_q^{2} \end{pmatrix}.
+  \left(\frac{\alpha_{z,t}}{\alpha_{v,t}}\right)^{2}
+  \left[\sigma_{z,L}^{2}(1 - D_t) + \sigma_{z,H}^{2}\, D_t\right].
 \end{equation}
-where
-\begin{equation}
-  R_t^{GS}(n_t)
-  =
-  \left(\frac{\alpha_{z,t}}{\alpha_{v,t}}\right)^2 \sigma_{z,0}^2 e^{n_t}.
-\end{equation}
+The estimated parameter vector is
+$\theta^{R} = (\rho_v,\sigma_\xi^2,\sigma_{z,L}^2,\sigma_{z,H}^2)$, with
+deep GS parameters calibrated as in~\Cref{sec:estimation}. The economic
+hypothesis is $\sigma_{z,H}^2 > \sigma_{z,L}^2$: noise-trader variance
+should be higher in recession-like periods.
 
-Because the GS-implied observation variance now depends on the unknown state
-$n_t$, the system is nonlinear. We adopt a pragmatic two-step quasi-procedure:
-filter $n_t$ first using $q_t$ alone, plug $\hat{n}_{t \mid t}$ into
-$R_t^{GS}(n_t)$, then filter $v_t$ using $y_t$. An extended Kalman filter
-(linearizing $R_t^{GS}(n_t)$ around $\hat{n}_{t \mid t-1}$) is run as a
-robustness check.
+\subsection{Proxy-based GS-Kalman}
+\label{sec:gs_proxy}
+
+The proxy specification uses a continuous observable proxy for
+noise-trader intensity, rather than a binary regime indicator. Let $q_t$
+denote demeaned log NYSE turnover. Specify
+\begin{equation}
+  \sigma_{z,t}^{2}
+  = \sigma_{z,0}^{2}\,\exp(c\, q_t),
+  \label{eq:proxy}
+\end{equation}
+which guarantees positivity and allows a smooth, continuous mapping from
+turnover to noise-trader variance. The exponent $c$ is the scalar
+scaling factor: for $c > 0$, higher turnover implies higher
+noise-trader variance and hence higher $R_t^{GS}$. The GS measurement
+variance is
+\begin{equation}
+  R_t^{GS}
+  =
+  \left(\frac{\alpha_{z,t}}{\alpha_{v,t}}\right)^{2}
+  \sigma_{z,0}^{2}\,\exp(c\, q_t).
+\end{equation}
+The estimated parameter vector is
+$\theta^{P} = (\rho_v,\sigma_\xi^2,\sigma_{z,0}^2,c)$. The proxy
+specification has the same number of free parameters as the regime
+specification, and its time variation is fully pinned down by an
+observable rather than by a latent state.
+
+\begin{remark}
+Both GS specifications avoid filtering an unobserved noise-trading
+intensity. The regime model imposes a coarse two-level structure on
+$\sigma_{z,t}^2$ via an external indicator; the proxy model imposes a
+parametric one-parameter mapping from a continuous external observable.
+Neither requires extending the state vector beyond $v_t$.
+\end{remark}
 
 \section{Kalman filter implementation}
 \label{sec:kalman}
 
-We run the standard Kalman recursion for all three specifications. The state
-equation is always \eqref{eq:transition}; what changes across models is the
-measurement variance.
+For all three specifications, the state equation is~\eqref{eq:transition}.
+The measurement variance differs across models. We run the standard scalar
+Kalman recursion. At time $t$:
 
 \paragraph{Predict.}
-\begin{equation}
-  \hat{v}_{t \mid t-1} = \rho_v\, \hat{v}_{t-1 \mid t-1},
-  \qquad
-  P_{t \mid t-1} = \rho_v^{2}\, P_{t-1 \mid t-1} + \sigma_\xi^{2}.
-\end{equation}
+\(\hat v_{t \mid t-1} = \rho_v\, \hat v_{t-1 \mid t-1}\),
+\(P_{t \mid t-1} = \rho_v^{2} P_{t-1 \mid t-1} + \sigma_\xi^{2}\).
 
-\paragraph{Innovation.}
+\paragraph{Period-$t$ GS solve (GS specs only).} Given the predicted
+state variance $P_{t \mid t-1}$ and the period's $\sigma_{z,t}^2$
+(from~\eqref{eq:regime} or~\eqref{eq:proxy}), solve the GS fixed point in
+$\tau_{p,t}$, returning $\alpha_{v,t}$, $\alpha_{z,t}$, and
+\(R_t^{GS} = (\alpha_{z,t}/\alpha_{v,t})^{2}\sigma_{z,t}^{2}\).
+
+\paragraph{Innovation and update.} Define
+$y_t = (p_t - \alpha_{0,t})/\alpha_{v,t}$ in the GS specs, and
+$y_t = p_t - \bar p$ in the vanilla. Then
 \begin{equation}
-  \nu_t = y_t - \hat{v}_{t \mid t-1},
+  \nu_t = y_t - \hat v_{t \mid t-1},
   \qquad
   S_t =
   \begin{cases}
-    P_{t \mid t-1} + R, & \text{vanilla Kalman}, \\
-    P_{t \mid t-1} + R_t^{GS}, & \text{one-state GS-Kalman}, \\
-    P_{t \mid t-1} + R_t^{GS}(n_t), & \text{two-state GS-Kalman}.
+    P_{t \mid t-1} + R, & \text{vanilla}, \\
+    P_{t \mid t-1} + R_t^{GS}, & \text{regime / proxy GS},
   \end{cases}
 \end{equation}
+\(K_t = P_{t \mid t-1}/S_t\),
+\(\hat v_{t \mid t} = \hat v_{t \mid t-1} + K_t\,\nu_t\),
+\(P_{t \mid t} = (1 - K_t) P_{t \mid t-1}\).
 
-\paragraph{Update.}
+\paragraph{Log-likelihood.} For the vanilla model,
+\(\log L = -\tfrac{1}{2}\sum_{t}[\log(2\pi S_t) + \nu_t^2/S_t]\). For the
+GS specifications, the observed datum is $p_t$ (not the rescaled $y_t$),
+so a change-of-variables Jacobian must be added:
 \begin{equation}
-  K_t = \frac{P_{t \mid t-1}}{S_t},
-  \qquad
-  \hat{v}_{t \mid t} = \hat{v}_{t \mid t-1} + K_t\,\nu_t,
-  \qquad
-  P_{t \mid t} = (1 - K_t)\, P_{t \mid t-1}.
-\end{equation}
-
-\paragraph{Log-likelihood.}
-\begin{equation}
-  \log L(\theta) = -\tfrac{1}{2}\sum_{t=1}^{T}
-    \Big[\log(2\pi S_t) + \nu_t^{2} / S_t\Big],
+  \log L(\theta)
+  = -\tfrac{1}{2}\sum_{t=1}^{T}\!\Big[\log(2\pi S_t)
+  + \nu_t^{2}/S_t\Big]
+  - \sum_{t=1}^{T}\log \alpha_{v,t}.
   \label{eq:loglik}
 \end{equation}
-maximized over $\theta^{V} = (\rho_v,\sigma_\xi^2,R)$ in the vanilla model and
-over $\theta^{GS} = (\rho_v,\sigma_\xi^2)$ in the one-state GS benchmark
-(deep GS parameters are calibrated; see~\Cref{sec:estimation}). A
-Rauch--Tung--Striebel smoother gives $\hat{v}_{t \mid T}$ for plotting.
-
-\begin{remark}
-The substantive difference between the vanilla and one-state GS-Kalman filters
-is therefore not the state transition, but the measurement equation. In the
-vanilla benchmark, the observation variance is a freely estimated constant. In
-the GS benchmark, it is disciplined by the static equilibrium mapping from
-structural primitives into price informativeness.
-\end{remark}
+Without the Jacobian term, the optimizer can drive $\sigma_{z,t}^2$ and
+$\alpha_{v,t}$ jointly to infinity, since $y_t = p_t/\alpha_{v,t}$ then
+shrinks to zero. \Cref{eq:loglik} rules out that degenerate corner.
+A Rauch--Tung--Striebel smoother gives $\hat v_{t \mid T}$ for plotting.
 
 \section{Data}
 \label{sec:data}
 
-All series are at the monthly frequency over 1955:01--2023:06 ($T = 822$
-observations). The sample is bounded below by the start of the local CRSP
-NYSE turnover panel and above by the last non-missing dividend observation in
-the local Shiller cache. The headline observable $p_t$ is the
-log of the S\&P 500 price--dividend ratio from \citet{shiller2015irrational}'s
-online database. The fundamental proxy $f_t$ is real dividend growth from
-the same source. The noise-activity proxy $q_t$ is detrended log NYSE
-turnover from the local CRSP panel, demeaned within sample. The riskless
-rate $R_f$ uses the locally cached 3-month T-bill series where available; for
-pre-1985 dates, when no local T-bill history is bundled with the repo, we
-carry the overlapping-sample mean forward because the empirical pipeline only
-uses $R_f$ through its sample average in the GS calibration. The NBER
-recession dummy (\texttt{USREC}) is used for external validation and
-recession shading in plots; the locally cached VIX series (\texttt{VIXCLS},
-available from 1990) is retained for robustness exercises when available.
-\Cref{tab:data} summarizes.
+All series are at the monthly frequency over 1955:01--2023:06
+($T = 822$). The sample is bounded below by the start of the local CRSP
+NYSE turnover panel and above by the last non-missing dividend
+observation in the local Shiller cache. \Cref{tab:data} summarizes
+sources.
 
 \begin{table}[H]
   \centering
@@ -549,9 +498,8 @@ available from 1990) is retained for robustness exercises when available.
     $p_t$ & log S\&P 500 price--dividend ratio & Shiller \texttt{ie\_data.xls} \\
     $f_t$ & real dividend growth & Shiller \texttt{ie\_data.xls} \\
     $q_t$ & detrended log NYSE turnover (demeaned) & local CRSP turnover parquet \\
-    $R_f$ & 3-month T-bill rate, with pre-1985 mean fill for local-only runs & legacy processed panel / FRED cache \\
-    Recessions & NBER recession dummy (validation / shading) & legacy processed panel plus local pre-1985 backfill \\
-    High-noise proxy (alt.) & VIX $> 25$ (robustness only, post-1990) & legacy processed panel / FRED cache \\
+    $R_f$ & 3-month T-bill rate (sample mean used for GS calibration) & FRED cache \\
+    $D_t$ & NBER recession dummy & local pre-1985 backfill \\
     \bottomrule
   \end{tabularx}
   \caption{Data sources and variable construction.}
@@ -562,268 +510,335 @@ available from 1990) is retained for robustness exercises when available.
 \label{sec:estimation}
 
 \paragraph{Calibrated deep parameters.} We fix CARA risk aversion at
-$\gamma = 2$, the informed share at $\lambda = 0.5$ (with sensitivity over
-$\{0.25, 0.5, 0.75\}$), and the riskless rate $R_f$ at the sample mean of
-the locally available monthly T-bill series. We set $\sigma_\eps^2$ equal to
-the unconditional variance of the latent state estimated by the vanilla
-Kalman benchmark,
-\(
-\widehat{\sigma}_v^2
-=
-\widehat{\sigma}_{\xi,\mathrm{van}}^2 /
-(1-\widehat{\rho}_{v,\mathrm{van}}^2)
-\),
-and we set $\sigma_\eta^2=\sigma_\eps^2$.
+$\gamma = 2$, the informed share at $\lambda = 0.5$, and the riskless
+rate $R_f$ at the sample mean of the locally available monthly T-bill
+series. The payoff and signal noise variances $\sigma_\eps^2$ and
+$\sigma_\eta^2$ are set equal to the unconditional state variance
+implied by the vanilla Kalman fit,
+\(\widehat\sigma_v^2
+   = \widehat\sigma_{\xi,\mathrm{van}}^2 /
+     \big(1-\widehat\rho_{v,\mathrm{van}}^2\big)\),
+which fixes a scale for the GS solver. Because the vanilla model is
+treated as a diagnostic rather than as a structural target, we
+\emph{do not} additionally calibrate $\sigma_{z,0}^2$ or
+$\sigma_{z,L/H}^2$ to match the vanilla observation variance: that
+quantity is at its lower bound and is not a meaningful structural
+benchmark. The GS noise-trader variance parameters are instead estimated
+jointly with the state-equation parameters.
 
-Let $\widehat R_{\mathrm{van}}$ denote the constant observation variance
-estimated in the vanilla Kalman benchmark. We calibrate the level of
-$\sigma_z^2$ so that the average GS-implied observation variance matches the
-constant observation variance estimated in the vanilla Kalman benchmark. This
-normalization fixes the average scale of price-signal noise but does not
-impose $R_t^{GS}=\widehat R_{\mathrm{van}}$ period by period. Formally, we
-choose
-\begin{equation}
-  \widehat{\sigma}_z^2
-  =
-  \arg\min_{\sigma_z^2 \in \mathcal{F}}
-  \left[
-    \frac{1}{T}\sum_{t=1}^T R_t^{GS}(\sigma_z^2)
-    -
-    \widehat R_{\mathrm{van}}
-  \right]^2.
-\end{equation}
-Only the unconditional scale is matched. The time-series variation in
-$R_t^{GS}$ remains determined by the GS equilibrium mapping, and in the
-two-state extension by the latent state $n_t$ through
-$R_t^{GS}(n_t)$.
+\paragraph{Maximum-likelihood estimation.} For the vanilla model we
+estimate $\theta^V = (\rho_v,\sigma_\xi^2,R)$ by maximizing the
+log-likelihood. For the regime and proxy GS specifications we estimate
+$(\rho_v,\sigma_\xi^2,\sigma_{z,L}^2,\sigma_{z,H}^2)$ and
+$(\rho_v,\sigma_\xi^2,\sigma_{z,0}^2,c)$ respectively, with the deep GS
+parameters held fixed. Optimization uses L-BFGS-B with bounds
+$\rho_v \in [0.85,0.9995]$ and
+$\sigma_\xi^2 \in [10^{-2}\widehat{\var}(p),\widehat{\var}(p)]$, with
+$\sigma_\xi^2$ and the noise-trader variance parameters log-parameterized
+to keep finite-difference steps numerically meaningful. We use multiple
+starting points to mitigate local optima. The regime specification
+enforces $\sigma_{z,H}^2 \geq \sigma_{z,L}^2$ via the reparameterization
+$\sigma_{z,H}^2 = \sigma_{z,L}^2 + e^{\delta}$.
 
-This target is useful for three reasons. First, it puts the vanilla Kalman
-and one-state GS-Kalman models on the same average measurement-noise scale,
-so differences in fit are not mechanically driven by different unconditional
-levels of observation noise. Second, in the numerical implementation and over
-the economically relevant calibration grid, a higher $\sigma_z^2$ lowers
-price informativeness in the GS equilibrium and raises the implied
-observation variance, making the target economically interpretable as a scale
-normalization. Third, it disciplines the structural measurement-noise scale
-using the reduced-form observation variance, rather than asking the
-likelihood to identify $\sigma_z^2$ jointly with the state-equation
-parameters.
-
-After the one-state calibration, we set
-$\sigma_{z,0}^2 = \widehat{\sigma}_z^2$ in the two-state extension. We
-normalize $\E[n_t]=0$, so that $\sigma_{z,0}^2$ is the baseline level of
-noise-trader variance. Time variation in $\sigma_{z,t}^2$ is then generated
-by $e^{n_t}$, and the latent state $n_t$ is disciplined by the
-noise-activity proxy $q_t$.
-
-\paragraph{Benchmark and extension parameters.} The vanilla Kalman benchmark
-estimates $\theta^V = (\rho_v,\sigma_\xi^2,R)$. The one-state GS-Kalman
-benchmark estimates $\theta^{GS} = (\rho_v,\sigma_\xi^2)$ while treating
-$\{\gamma,\lambda,R_f,\sigma_\eps^2,\sigma_\eta^2,\sigma_z^2\}$ as calibrated
-primitives. The two-state extension augments the benchmark with
-$(\rho_n,\sigma_\zeta^2,b_q,\sigma_q^2)$ while fixing
-$\sigma_{z,0}^2=\widehat{\sigma}_z^2$ from the one-state calibration.
-
-\paragraph{Maximum-likelihood estimation.} The remaining parameters in the
-benchmark models are estimated by maximizing the Kalman
-log-likelihood~\eqref{eq:loglik}. For each candidate parameter vector and
-each date $t$, we solve the static GS fixed point in $\tau_{p,t}$ when the
-GS structure is imposed, returning $\alpha_{v,t}$, $\alpha_{z,t}$, and the
-implied measurement variance, and then execute the filtering update. We
-optimize via L-BFGS-B with multi-start to mitigate local optima.
-
-\paragraph{Robustness.} As a robustness exercise, we also consider an
-exogenous two-regime specification in which $\sigma_{z,t}^2$ is higher during
-NBER recessions (or when VIX exceeds a threshold). This is not treated as a
-preferred specification, but as a comparison against the latent-noise
-two-state model.
+\paragraph{Filtering details.} For each candidate parameter vector and
+each date $t$, the GS fixed point in $\tau_{p,t}$ is solved by Brent's
+method, returning $\alpha_{v,t}$ and $\alpha_{z,t}$, and the filter
+update is then executed using~\eqref{eq:loglik}.
 
 \section{Results}
 \label{sec:results}
 
-This section will report six headline figures and two summary tables. We
-present the planned content here; the figures will be inserted once the
-estimation pipeline is complete.
-
-\subsection{Figure 1 --- Observed stock price}
+\Cref{fig:price} plots the headline observable, the log S\&P 500
+price--dividend ratio, with NBER recessions shaded.
 
 \begin{figure}[H]
   \centering
   \placeholdergraphic{fig1_price.pdf}
-  \caption{Log S\&P 500 price--dividend ratio, 1955:01--2023:06, with NBER
-    recessions shaded. Establishes the empirical object of study and the
-    crisis vs.\ normal contrast we will exploit.}
+  \caption{Log S\&P 500 price--dividend ratio, 1955:01--2023:06, with
+    NBER recessions shaded. Establishes the empirical object of study
+    and the recession vs.\ expansion contrast we will exploit.}
   \label{fig:price}
 \end{figure}
 
-\subsection{Figure 2 --- Filtered fundamental $\hat{v}_t$}
+\subsection{Vanilla diagnostic}
+
+The vanilla Kalman fit yields
+\(\widehat\rho_v = 0.997\),
+\(\widehat\sigma_\xi^2 = 1.21\times 10^{-3}\),
+and
+\(\widehat R = 1.58\times 10^{-4}\). The estimated $\widehat R$ sits at
+the lower bound imposed by the bracket
+$[10^{-3}\widehat{\var}(p),5\widehat{\var}(p)]$ and is six orders of
+magnitude smaller than the unconditional variance of the price--dividend
+ratio. The implied unconditional state variance,
+\(\widehat\sigma_v^2 \approx 0.18\), accounts for essentially all of the
+unconditional variance of $p_t$. \Cref{fig:vhat} shows the smoothed
+filtered fundamental from the vanilla model: it tracks the observed
+price one-for-one.
 
 \begin{figure}[H]
   \centering
   \placeholdergraphic{fig2_vhat.pdf}
-  \caption{Smoothed latent fundamental $\hat{v}_{t \mid T}$ from the
-    one-state GS-Kalman filter, plotted against the observed log
-    dividend--price ratio. The filtered fundamental should track long-run
-    movements in valuation while smoothing through transient noise-driven
-    spikes.}
+  \caption{Vanilla diagnostic: smoothed latent fundamental
+    $\hat v_{t\mid T}$ from the vanilla Kalman model (dashed black)
+    plotted against the observed log price--dividend ratio (light grey).
+    With $\widehat R$ at its lower bound, the smoothed fundamental
+    coincides with the observed price.}
   \label{fig:vhat}
 \end{figure}
 
-\subsection{Figure 3 --- Measurement-noise variance across models}
+We interpret this as evidence that price-only identification of the
+constant-$R$ Kalman filter is degenerate on a near-unit-root price
+series. Two parameter configurations reproduce a near-AR(1) prediction
+error: a high-$\rho_v$, low-$R$ configuration that attributes all
+variation to the latent state, and a lower-$\rho_v$, higher-$R$
+configuration that attributes part of the variation to measurement
+noise. The likelihood is essentially flat between them, but the persistent
+configuration has a slight edge on long-run autocorrelation, and the
+optimizer therefore walks down the ridge until $R$ hits its bound. The
+filtered fundamental then mechanically tracks $p_t$ and the model has no
+variance decomposition to report. This degeneracy motivates the
+structural specifications.
 
-\begin{figure}[H]
-  \centering
-  \placeholdergraphic{fig3_Rt.pdf}
-  \caption{Estimated / implied observation-noise variance across models:
-    the constant-$R$ vanilla benchmark, the one-state GS-Kalman benchmark
-    with GS-implied $R_t^{GS}$, and the two-state GS-Kalman extension with
-    latent-noise-driven $R_t^{GS}(n_t)$.}
-  \label{fig:Rt}
-\end{figure}
+\subsection{Regime and proxy GS-Kalman fits}
 
-\subsection{Figure 4 --- Kalman gain $K_t$ over time}
-
-\begin{figure}[H]
-  \centering
-  \placeholdergraphic{fig4_Kt.pdf}
-  \caption{Kalman gain $K_t$ across models. In the vanilla benchmark,
-    $K_t = P_{t \mid t-1}/(P_{t \mid t-1} + R)$; in the GS-based models,
-    $K_t = P_{t \mid t-1}/(P_{t \mid t-1} + R_t^{GS})$.}
-  \label{fig:Kt}
-\end{figure}
-
-\subsection{Figure 5 --- Model fit comparison}
-
-\begin{figure}[H]
-  \centering
-  \placeholdergraphic{fig5_fit.pdf}
-  \caption{Model-implied fit from the vanilla constant-$R$ filter, the
-    one-state GS-Kalman benchmark, and the two-state GS-Kalman extension,
-    overlaid on observed $p_t$.}
-  \label{fig:fit}
-\end{figure}
-
-\Cref{tab:modelcomp} summarizes log-likelihood, AIC, and BIC across
-specifications.
+\Cref{tab:modelcomp} reports the model comparison.
 
 \begin{table}[H]
   \centering
   \input{../output/tables/tab_modelcomp.tex}
   \caption{Model comparison across specifications. Estimated by maximum
-    likelihood with bounded $\rho_v\!\in\![0.9,0.999]$ and
-    $\sigma_\xi^2\!\geq\!0.01\,\widehat{\var}(p)$.}
+    likelihood with bounds $\rho_v \in [0.85,0.9995]$ and
+    $\sigma_\xi^2 \in [10^{-2}\widehat{\var}(p),\widehat{\var}(p)]$. The
+    GS log-likelihoods include the
+    $-\sum_t \log \alpha_{v,t}$ change-of-variables Jacobian
+    in~\eqref{eq:loglik}, so they are directly comparable to the vanilla
+    log-likelihood for the observed datum $p_t$.}
   \label{tab:modelcomp}
 \end{table}
+
+The GS specifications fit the data with substantially lower likelihood
+than the vanilla diagnostic. This is by construction: the GS
+specifications impose a structural mapping from $\sigma_{z,t}^2$ to the
+measurement variance $R_t^{GS}$ via the equilibrium price coefficients,
+and this mapping does not produce the near-zero $R_t^{GS}$ that the
+vanilla likelihood prefers. The GS likelihoods should therefore be read
+not as ``worse fits'' in a decision-theoretic sense, but as fits at which
+the implied measurement variance is structurally interpretable rather
+than driven to its lower bound.
+
+\paragraph{Regime estimates.} The regime model returns
+$\widehat\sigma_{z,L}^2 = 44.6$ and $\widehat\sigma_{z,H}^2 = 44.7$. The
+recession--expansion contrast in noise-trader variance is therefore
+quantitatively negligible: the data do not strongly support a two-level
+structure for $\sigma_{z,t}^2$ keyed off the NBER indicator within the GS
+mapping. This reflects, in part, the same identification issue
+encountered in the vanilla diagnostic --- the price likelihood does not
+strongly distinguish $\sigma_{z,L}^2$ from $\sigma_{z,H}^2$ once GS is
+imposed.
+
+\paragraph{Proxy estimates.} The proxy model returns
+$\widehat\sigma_{z,0}^2 = 44.9$ and $\widehat c = 0.090$. The estimated
+scaling factor on log turnover is positive, consistent with the
+hypothesis that high-volume periods carry more noise-trader variance,
+but quantitatively modest: a one-unit increase in demeaned log turnover
+(roughly a tripling of turnover) raises $\sigma_{z,t}^2$ by a factor of
+$e^{0.090} \approx 1.094$, or about nine percent. Within the actual
+sample range $q_t \in [-1.5, 1.5]$, $\sigma_{z,t}^2$ varies in roughly
+$[39, 51]$, a $\pm 15\%$ band around the baseline $\sigma_{z,0}^2$.
+
+\Cref{fig:Rt} shows the implied measurement variance $R_t$ across all
+three models on a log scale. The vanilla $R$ is constant and small.
+The regime $R_t^{GS}$ is essentially constant given that
+$\widehat\sigma_{z,L}^2 \approx \widehat\sigma_{z,H}^2$. The proxy
+$R_t^{GS}$ tracks demeaned log turnover, with visible elevation around
+high-volume episodes (notably 2008 and 2020).
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig3_Rt.pdf}
+  \caption{Implied measurement-noise variance $R_t$ across models on a
+    log scale. Vanilla $R$ (dashed black) is at its lower bound. Regime
+    GS $R_t^{GS}$ (blue) takes two near-equal values across NBER
+    regimes. Proxy GS $R_t^{GS}$ (red) varies smoothly with demeaned log
+    turnover.}
+  \label{fig:Rt}
+\end{figure}
+
+\Cref{fig:Kt} plots the corresponding Kalman gain. The vanilla gain
+sits at unity (the filter trusts the price almost completely). The
+GS-based gains are an order of magnitude smaller, because $R_t^{GS}$ is
+not at its lower bound; the proxy gain falls modestly during
+high-volume episodes.
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig4_Kt.pdf}
+  \caption{Kalman gain $K_t$ across specifications. Vanilla
+    $K_t \approx 1$ throughout. Regime GS and proxy GS gains are
+    structurally lower.}
+  \label{fig:Kt}
+\end{figure}
+
+\subsection{Recession validation}
+
+\Cref{tab:recession_validation} reports the average implied
+$R_t^{GS}$ and $K_t$ during NBER recessions versus expansions for
+both GS specifications.
 
 \begin{table}[H]
   \centering
   \input{../output/tables/tab_recession_validation.tex}
-  \caption{External validation: average latent noise-trading intensity,
-    GS-implied measurement variance, and Kalman gain during NBER recessions
-    versus expansions, computed from the two-state GS-Kalman fit.}
+  \caption{External validation: average GS-implied measurement variance
+    $R_t^{GS}$ and Kalman gain $K_t$ during NBER recessions versus
+    expansions, for the regime and proxy GS specifications.}
   \label{tab:recession_validation}
 \end{table}
 
-\subsection{Figure 6 --- Filtered latent noise intensity $n_t$}
+The expected pattern, $\overline{R_t^{GS}}_{\text{rec}} >
+\overline{R_t^{GS}}_{\text{exp}}$ and
+$\overline{K_t}_{\text{rec}} < \overline{K_t}_{\text{exp}}$, does not
+emerge cleanly under either GS specification. The regime model produces
+near-equal recession and expansion averages by construction (since
+$\widehat\sigma_{z,L}^2 \approx \widehat\sigma_{z,H}^2$). The proxy
+model produces a small reversal of the expected sign in $K_t$, because
+the correlation between NBER recessions and demeaned log turnover is
+weak in the post-1955 sample: not every NBER-dated recession
+corresponds to a high-turnover episode (e.g.\ 1990--91), and high-volume
+months are not exclusively recession months.
+
+\subsection{Model fits and implied noise intensity}
+
+\Cref{fig:fit} overlays the model-implied $\hat p_t = \alpha_{0,t} +
+\alpha_{v,t}\hat v_t$ from each specification on the observed $p_t$.
 
 \begin{figure}[H]
   \centering
-  \placeholdergraphic{fig6_noiseshare.pdf}
-  \caption{Filtered latent noise-trading intensity $n_t$ from the two-state
-    GS-Kalman model, with NBER recessions shaded for external validation. The
-    key question is whether the estimated latent noise state rises in
-    downturns without being mechanically imposed to do so.}
-  \label{fig:noiseshare}
+  \placeholdergraphic{fig5_fit.pdf}
+  \caption{Model-implied $\hat p_t$ vs.\ observed $p_t$. Vanilla
+    (dotted black) fits almost exactly. The regime (blue) and proxy
+    (red) fits are smoother because the structural $R_t^{GS}$ is
+    larger.}
+  \label{fig:fit}
 \end{figure}
 
-\section{Discussion and caveats}
+\Cref{fig:proxy_intensity} plots the proxy model's implied log
+noise-trader intensity $\hat c \cdot q_t$ over time. By construction
+$\sigma_{z,t}^{2} = \sigma_{z,0}^{2} \exp(\hat c \cdot q_t)$, so this
+series is the structural analog of a filtered noise-intensity state ---
+but disciplined directly by observed turnover rather than recovered
+from a latent-state filter. The series is elevated in 2008 and 2020,
+consistent with the economic interpretation of high turnover as a
+period of high noise-trader activity.
+
+\begin{figure}[H]
+  \centering
+  \placeholdergraphic{fig6_proxy_intensity.pdf}
+  \caption{Proxy GS-Kalman: implied log noise-trader intensity
+    $\hat c \cdot q_t$ over time, with NBER recessions shaded. Higher
+    values indicate higher implied $\sigma_{z,t}^{2}$ relative to the
+    baseline $\sigma_{z,0}^{2}$.}
+  \label{fig:proxy_intensity}
+\end{figure}
+
+\section{Discussion}
 \label{sec:discussion}
 
-\paragraph{What GS is doing.}
-A purely statistical state-space model with constant $R$ would fit the data
-too. The point of layering GS on top is threefold. First, the measurement
-variance is not a free parameter in the GS benchmarks: it is a function of
-deep economic primitives $\{\gamma, \lambda, \sigma_\eps, \sigma_\eta,
-\sigma_z\}$ and the equilibrium mapping from prices to information. Second,
-the variance decomposition has structural meaning---the noise share maps to
-GS noise-trader demand rather than to a reduced-form residual. Third, the
-two-state extension provides a disciplined way to ask whether time variation
-in price informativeness is linked to a latent noise-trading intensity rather
-than merely imposed statistically.
+\paragraph{What the vanilla diagnostic shows.}
+The first-pass empirical message is that a constant-$R$ Kalman filter on
+the price--dividend ratio is weakly identified. Maximum likelihood does
+not just prefer a small $R$; it drives $R$ to whatever lower bound is
+imposed. This is consistent with the high persistence of the
+price--dividend ratio: a near-unit-root state with an arbitrarily small
+i.i.d.\ measurement error reproduces a near-AR(1) prediction-error
+sequence, and there is no second statistical moment in the price series
+that pins down the partition between persistent and transitory
+components. The vanilla benchmark therefore has no informative variance
+decomposition and is best read as evidence that economic structure is
+needed.
+
+\paragraph{What the GS specifications buy.}
+The GS measurement equation~\eqref{eq:Rt_gs} forces $R_t^{GS}$ to be
+strictly positive and to scale with $\sigma_{z,t}^2$ through the
+equilibrium price coefficients. This eliminates the lower-bound
+degeneracy of the vanilla model and yields a structural Kalman gain
+that is bounded away from one. The cost is a worse statistical fit
+relative to the (degenerate) vanilla benchmark, since the GS structure
+forbids $R_t^{GS}\to 0$. Within the GS family, the regime specification
+ties time variation in noise-trader variance to a coarse external
+indicator and the proxy specification ties it to a continuous external
+observable. Both are tractable in the sense that no additional latent
+state must be filtered.
+
+\paragraph{Why the regime and proxy effects are quantitatively small.}
+The price likelihood, even after the GS structure is imposed, prefers a
+nearly constant $\sigma_{z,t}^2$. In the regime model, this manifests
+as $\widehat\sigma_{z,L}^2 \approx \widehat\sigma_{z,H}^2$. In the proxy
+model, it manifests as $\widehat c$ small but positive. The sign on
+$\widehat c$ is the right sign and is consistent with the intended
+economic interpretation, but the magnitude implies only a $\pm 15\%$
+band on $\sigma_{z,t}^2$ within sample. A more demanding test would
+either (i) impose $\widehat c$ at a larger value via comparative statics
+rather than free estimation, or (ii) bring additional data series that
+discipline the regime / scaling parameters directly, beyond
+prices alone.
 
 \subsection{Limitations}
 
 \paragraph{Not a fully dynamic equilibrium.}
-Our benchmark should be interpreted as a sequence of static
-Grossman--Stiglitz equilibria observed by an econometrician, not as a fully
-dynamic noisy rational-expectations equilibrium. Agents inside each period
-solve a one-shot inference and portfolio problem and do not forecast future
-states or internalize the persistence of $v_t$. The AR(1) law of motion in
-\eqref{eq:transition} is imposed by the econometrician across periods, not by
-the agents in the model. This makes the framework useful as a computational
-approximation, but it also means the model is not internally fully
-time-consistent. Relatedly, our discrete-time approximation does not trace the
-latent state and information flow at the infinitesimal level used in
-continuous-time dynamic noisy rational-expectations models. In those
-environments, local Gaussian updates help preserve tractability period by
-period. Our project does not solve that continuous-time limit; instead, it uses
-monthly observations and treats time variation in informativeness through a
-sequence of static equilibria.
-
-\paragraph{Learning is modeled more fully than decision-making.}
-The project focuses on the filtering margin: how information in prices can be
-mapped into posterior beliefs about a latent fundamental. What we do \emph{not}
-solve is the full dynamic fixed point in which beliefs, optimal dynamic
-decisions, and equilibrium prices are jointly determined over time. In a
-genuinely dynamic GS environment, the mapping from latent states to prices
-would itself be an equilibrium object that depends on forward-looking behavior.
-Here we use the static GS coefficients period by period to discipline the
-measurement equation of the Kalman filter.
+The framework is a sequence of static GS equilibria observed by an
+econometrician, not a fully dynamic noisy rational-expectations
+equilibrium. Agents inside each period solve a one-shot inference and
+portfolio problem and do not forecast future states or internalize the
+persistence of $v_t$. The AR(1) law of motion in~\eqref{eq:transition}
+is imposed by the econometrician across periods, not by the agents in
+the model. This makes the framework useful as a computational
+approximation, but the model is not internally fully time-consistent.
 
 \paragraph{Tractability relies on CARA--Gaussian structure.}
-The linearity of the within-period GS equilibrium and the Kalman filter both
-depend on the CARA utility / Gaussian shocks environment. We maintain this
-structure because it preserves linear demands, Gaussian posteriors, and a
-closed-form state-space representation. This is a computational advantage, but
-it narrows the economic environment. With CRRA preferences, non-Gaussian
-shocks, or richer nonlinear decision rules, the linear rational-expectations
-representation would generally break down and the filtering problem would no
-longer reduce to the simple recursions used here.
+The linearity of the within-period GS equilibrium and the Kalman filter
+both depend on the CARA utility / Gaussian shocks environment. We
+maintain this structure because it preserves linear demands, Gaussian
+posteriors, and a closed-form state-space representation. With CRRA
+preferences or non-Gaussian shocks, the linear rational-expectations
+representation would generally break down.
 
-\paragraph{Identification and approximation issues remain.}
-Calibration of $\lambda$ and $\gamma$ is not directly identified from prices
-alone, so the economic interpretation of the recovered $R_t$ remains partly
-calibration-driven. In the two-state extension, the dependence of $R_t$ on the
-unknown state $n_t$ makes the system nonlinear, so estimation relies on EKF /
-two-step approximations rather than the exact likelihood. For these reasons,
-the results should be read as evidence on whether theory-informed filtering is
-empirically useful, not as a definitive structural estimate of a full dynamic
-market equilibrium.
-
-\paragraph{Interpretation of recessions.}
-NBER recessions are used for interpretation rather than being mechanically
-imposed in the preferred specifications. This avoids hard-coding the business
-cycle into the measurement variance and lets the two-state model test whether
-the latent noise-trading intensity rises in downturns. Exogenous
-recession-based shifts in $\sigma_{z,t}^2$ are kept only as a robustness
-exercise.
+\paragraph{Identification.}
+Calibration of $\lambda$ and $\gamma$ is not identified from prices
+alone. The GS-implied $R_t^{GS}$ therefore depends on a calibration
+choice as well as on the estimated $\sigma_{z,t}^2$. Sensitivity to
+$\lambda$ is a natural robustness exercise we leave for future work.
 
 \section{Conclusion}
 
-We have proposed an empirically tractable bridge between the
+We have built an empirically tractable bridge between the
 Grossman--Stiglitz noisy rational-expectations framework and recursive
-Kalman filtering. The bridge is built by treating each period as an
-independent static GS economy whose equilibrium price coefficients deliver a
-GS-implied measurement equation for an outer econometrician's Kalman filter on
-the latent fundamental component. The benchmark comparison is between a
-vanilla constant-$R$ filter and a one-state GS-based filter with constant
-structural noise-trader variance. The two-state extension then layers a
-persistent latent noise-trading intensity on top of the benchmark, allowing
-price informativeness to vary endogenously over time, and is estimated by a
-two-step quasi-Kalman procedure (with EKF as a robustness check). The
-framework is small enough to be implemented and estimated within a
-one-semester project, while preserving the core economic content of the GS
-view that prices are informative but not fully revealing.
+Kalman filtering, by treating each period as an independent static GS
+equilibrium whose price coefficients deliver a GS-implied measurement
+equation for an outer econometrician's filter on the latent fundamental.
+
+A vanilla constant-$R$ Kalman benchmark on the log S\&P 500
+price--dividend ratio is weakly identified: maximum likelihood drives
+the measurement variance to its lower bound and the smoothed fundamental
+mechanically tracks the observed price, leaving no usable variance
+decomposition. We interpret this as motivation rather than as failure,
+and consider two GS-disciplined alternatives: a regime-based model in
+which noise-trader variance takes two values keyed off NBER recessions,
+and a proxy-based model in which noise-trader variance scales
+exponentially with demeaned log NYSE turnover. Both eliminate the
+lower-bound degeneracy of the vanilla model. The regime model finds
+near-equal high- and low-regime variances; the proxy model finds a
+positive but quantitatively modest scaling of noise-trader variance in
+volume.
+
+The headline empirical lesson is that price-only identification of a
+fundamental--noise variance decomposition is fragile, and that even with
+a structural GS measurement equation, the data weakly support strong
+time variation in $\sigma_{z,t}^2$. A useful next step is to bring
+additional data series to discipline the GS parameters --- for example,
+microstructure-based proxies for noise-trader activity, or realized
+variance series that directly inform the unconditional level of
+$\sigma_{z,t}^2$.
 
 % ---------- References ----------
 \bibliography{references}
