@@ -469,9 +469,40 @@ filtered fundamental then mechanically tracks $p_t$ and the model has
 nothing to say about excess volatility. This motivates the structural
 specifications.
 
+Several features of the data and the model conspire to produce this
+pathology. (i) \emph{Near-unit-root persistence.} The log
+price--dividend ratio is empirically very persistent, with a
+first-order sample autocorrelation above $0.99$ at the monthly
+frequency; this is a long-standing feature of the dividend--price
+ratio \citep[][among others]{cochrane2008dog}. As $\rho_v$ approaches
+unity, the Kalman innovation $\nu_t$ becomes nearly white and any
+i.i.d.\ measurement noise $u_t$ is observationally close to a
+contribution to $\xi_t$, so the data cannot cleanly separate the two
+variances --- a familiar pile-up problem in unobserved-components
+models with a near-non-stationary state \citep{stock1998median}.
+(ii) \emph{One observation series, two variances.} Identifying both
+$\sigma_\xi^{2}$ and $R$ from a single scalar series requires the
+autocovariance function to discriminate them, but along the
+high-$\rho_v$/low-$R$ ridge the implied ACF
+$\gamma(k) \approx \rho_v^{|k|}\sigma_v^{2} + R\,\mathbf{1}\{k=0\}$
+is essentially indistinguishable from
+$\gamma(k) \approx \tilde\rho_v^{|k|}\tilde\sigma_v^{2}$ for a slightly
+less persistent state, so the likelihood is near-flat in the relevant
+direction. (iii) \emph{No external moment.} Without a second observable
+that loads on either component --- e.g.\ a dividend, a turnover proxy,
+or a sentiment index --- the model has no source of cross-sectional
+identification, and the optimizer has nothing to push it away from the
+$R \to 0$ corner. The GS specifications resolve all three issues at
+once: $R_t^{GS}$ is structurally bounded away from zero through the
+equilibrium price coefficients, and $\sigma_{z,t}^{2}$ is tied to an
+external observable ($D_t$ or $q_t$) that loads on the noise component
+through the GS measurement equation.
+
 \subsection{Regime and proxy GS-Kalman fits}
 
-\Cref{tab:modelcomp} reports the model comparison.
+\Cref{tab:modelcomp} reports the model comparison; the complete
+parameter estimates underlying it are collected in
+\Cref{tab:full_estimates} in \Cref{app:results}.
 
 \begin{table}[H]
   \centering
@@ -606,39 +637,11 @@ asks the wrong question.
 \subsection{Sensitivity to the informed share \texorpdfstring{$\lambda$}{lambda}}
 \label{sec:lambda_sens}
 
-\Cref{tab:lambda_sens} re-estimates the proxy model at
+We re-estimate the proxy model at
 $\lambda \in \{0.3,0.5,0.7\}$, all other deep parameters held at
-baseline.
-
-\begin{table}[H]
-  \centering
-  \caption{Proxy GS-Kalman estimates across the informed share $\lambda$}
-  \label{tab:lambda_sens}
-  \begin{threeparttable}
-  \begin{tabular}{c d{1.3} d{1.4} d{2.2} d{1.3} d{1.3} d{1.3} d{5.2}}
-    \toprule
-    $\lambda$ & \multicolumn{1}{c}{$\widehat\rho_v$}
-              & \multicolumn{1}{c}{$\widehat\sigma_\xi^2$}
-              & \multicolumn{1}{c}{$\widehat\sigma_{z,0}^2$}
-              & \multicolumn{1}{c}{$\widehat c$}
-              & \multicolumn{1}{c}{$\overline{R_t^{GS}}$}
-              & \multicolumn{1}{c}{$\overline{K_t}$}
-              & \multicolumn{1}{c}{$\log L$} \\
-    \midrule
-    0.30 & 0.850 & 0.0016 & 43.21 &  0.005 & 0.069 & 0.066 & -1132.29 \\
-    0.50 & 0.850 & 0.0039 & 44.90 &  0.090 & 0.067 & 0.137 & -1162.28 \\
-    0.70 & 0.943 & 0.0135 & 44.90 & -0.005 & 0.078 & 0.310 & -1254.77 \\
-    \bottomrule
-  \end{tabular}
-  \begin{tablenotes}[flushleft]\footnotesize
-    \item \emph{Notes.} Proxy GS-Kalman re-estimated at three values of
-    the informed share $\lambda$, with $\gamma=2$ and
-    $\sigma_\eps^2=\sigma_\eta^2$ held at their baseline values; the
-    four free parameters $(\rho_v, \sigma_\xi^2, \sigma_{z,0}^2, c)$
-    are re-estimated by maximum likelihood at each $\lambda$.
-  \end{tablenotes}
-  \end{threeparttable}
-\end{table}
+baseline; the complete parameter estimates are reported in
+\Cref{tab:lambda_sens} in \Cref{app:results}, and \Cref{fig:lambda_sens}
+shows the implied $R_t^{GS}$ and $K_t$ paths.
 
 \begin{figure}[H]
   \centering
@@ -661,6 +664,31 @@ price is largely a $\lambda$-calibration artefact. Log-likelihood is
 monotonically decreasing in $\lambda$, but at $\lambda=0.3$ the proxy
 channel collapses, so the empirical content of the proxy specification
 is concentrated at $\lambda=0.5$.
+
+Two pieces of economic intuition help read these patterns. First, why
+is the time variation in $R_t^{GS}$ (governed by $\widehat c$)
+concentrated at $\lambda = 0.5$ and absent at $\lambda \in
+\{0.3,0.7\}$? When the market is unambiguously dominated by one type
+of trader --- either mostly uninformed ($\lambda$ low) or mostly
+informed ($\lambda$ high) --- agents already know what a given price
+move ``means'': it is mostly noise, or mostly information, more or
+less regardless of the realized $\sigma_{z,t}^{2}$. The mapping from
+$\sigma_{z,t}^{2}$ into the rescaled signal-to-noise ratio
+$R_t^{GS}$ is therefore flat, and the data sees no reason to push
+$\widehat c$ away from zero. At $\lambda = 0.5$ the population is
+genuinely mixed, so whether a given price move comes from an informed
+trade or from a noise shock depends sensitively on how much
+noise-trader cover is currently in the market. The same
+$\sigma_{z,t}^{2}$ shock then produces a much larger movement in
+$R_t^{GS}$, and the proxy channel has bite. Second, why does
+$\overline{K_t}$ rise monotonically in $\lambda$? More informed agents
+in the population means the equilibrium price aggregates more private
+signal per unit of noise-trader cover, so the GS-rescaled price is a
+genuinely better signal of $v_t$. The filter responds by taking that
+signal more seriously --- $K_t$ is mechanically higher --- which
+matches the standard reading of the GS price-informativeness channel
+and is what an econometrician with a more transparent market should
+expect to see.
 
 \subsection{Filtered fundamentals and the Shiller decomposition}
 
@@ -783,6 +811,90 @@ $\sigma_{z,L}^{2}$ from $\sigma_{z,H}^{2}$ or pin down a larger $c$,
 turning the comparative static of \Cref{sec:gs_paradox} into a
 quantitative test of an exogenously parameterized GS mapping rather
 than a property of a price-only fit.
+
+\appendix
+
+\section{Complete estimation results}
+\label{app:results}
+
+\Cref{tab:full_estimates} consolidates the maximum-likelihood point
+estimates for the three baseline specifications (vanilla, regime, proxy),
+all evaluated at the deep-parameter calibration $\gamma=2$,
+$\lambda=0.5$, $R_f$ at the T-bill sample mean, and
+$\sigma_\eps^{2}=\sigma_\eta^{2}=\widehat\sigma_v^{2}$ from the vanilla
+fit. \Cref{tab:lambda_sens} reports the full proxy GS-Kalman estimates
+across the $\lambda \in \{0.3,0.5,0.7\}$ grid summarized in
+\Cref{sec:lambda_sens}.
+
+\begin{table}[H]
+  \centering
+  \caption{Complete maximum-likelihood estimates, baseline specifications}
+  \label{tab:full_estimates}
+  \begin{threeparttable}
+  \begin{tabular}{lccc}
+    \toprule
+    Parameter & Vanilla & Regime GS & Proxy GS \\
+    \midrule
+    $\widehat\rho_v$            & 0.9967     & 0.8500     & 0.8500     \\
+    $\widehat\sigma_\xi^{2}$    & 0.001213   & 0.001584   & 0.003937   \\
+    $\widehat R$                & 0.000158   & ---        & ---        \\
+    $\widehat\sigma_{z,L}^{2}$  & ---        & 44.5749    & ---        \\
+    $\widehat\sigma_{z,H}^{2}$  & ---        & 44.7275    & ---        \\
+    $\widehat\sigma_{z,0}^{2}$  & ---        & ---        & 44.9021    \\
+    $\widehat c$                & ---        & ---        & 0.0900     \\
+    \midrule
+    \# free parameters          & 3          & 4          & 4          \\
+    $\log L$                    & 1527.87    & -1135.60   & -1162.28   \\
+    AIC                         & -3049.74   & 2279.21    & 2332.56    \\
+    BIC                         & -3035.61   & 2298.06    & 2351.41    \\
+    \bottomrule
+  \end{tabular}
+  \begin{tablenotes}[flushleft]\footnotesize
+    \item \emph{Notes.} Maximum-likelihood estimates by L-BFGS-B with
+    bounds $\rho_v \in [0.85,0.9995]$ and
+    $\sigma_\xi^2 \in [10^{-2}\widehat{\var}(p),\widehat{\var}(p)]$,
+    log-parameterized where positivity is required and over multiple
+    starting points. The vanilla $\widehat R$ sits at its lower bound,
+    illustrating the weak-identification pathology discussed in
+    \Cref{sec:results}. The regime model enforces
+    $\widehat\sigma_{z,H}^{2} \geq \widehat\sigma_{z,L}^{2}$. GS
+    log-likelihoods include the change-of-variables Jacobian
+    $-\sum_t \log\alpha_{v,t}$ from~\eqref{eq:loglik} and are directly
+    comparable to the vanilla log-likelihood on the observed datum
+    $p_t$.
+  \end{tablenotes}
+  \end{threeparttable}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Proxy GS-Kalman estimates across the informed share $\lambda$}
+  \label{tab:lambda_sens}
+  \begin{threeparttable}
+  \begin{tabular}{c d{1.3} d{1.4} d{2.2} d{1.3} d{1.3} d{1.3} d{5.2}}
+    \toprule
+    $\lambda$ & \multicolumn{1}{c}{$\widehat\rho_v$}
+              & \multicolumn{1}{c}{$\widehat\sigma_\xi^2$}
+              & \multicolumn{1}{c}{$\widehat\sigma_{z,0}^2$}
+              & \multicolumn{1}{c}{$\widehat c$}
+              & \multicolumn{1}{c}{$\overline{R_t^{GS}}$}
+              & \multicolumn{1}{c}{$\overline{K_t}$}
+              & \multicolumn{1}{c}{$\log L$} \\
+    \midrule
+    0.30 & 0.850 & 0.0016 & 43.21 &  0.005 & 0.069 & 0.066 & -1132.29 \\
+    0.50 & 0.850 & 0.0039 & 44.90 &  0.090 & 0.067 & 0.137 & -1162.28 \\
+    0.70 & 0.943 & 0.0135 & 44.90 & -0.005 & 0.078 & 0.310 & -1254.77 \\
+    \bottomrule
+  \end{tabular}
+  \begin{tablenotes}[flushleft]\footnotesize
+    \item \emph{Notes.} Proxy GS-Kalman re-estimated at three values of
+    the informed share $\lambda$, with $\gamma=2$ and
+    $\sigma_\eps^2=\sigma_\eta^2$ held at their baseline values; the
+    four free parameters $(\rho_v, \sigma_\xi^2, \sigma_{z,0}^2, c)$
+    are re-estimated by maximum likelihood at each $\lambda$.
+  \end{tablenotes}
+  \end{threeparttable}
+\end{table}
 
 % ---------- References ----------
 \bibliography{references}
