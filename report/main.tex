@@ -125,26 +125,22 @@ Static Rational Expectations Equilibria}
 \begin{abstract}
 \noindent
 We combine a static Grossman--Stiglitz (GS) noisy rational-expectations
-equilibrium with a Kalman filter to decompose the log S\&P 500
-price--dividend ratio into a persistent fundamental and a
-non-fundamental noise-trading component, on monthly U.S.\ data,
-1955:01--2023:06. A vanilla constant-$R$ benchmark is weakly
-identified --- maximum likelihood drives $R$ to its lower bound and the
-filtered fundamental tracks the price one-for-one, recovering no
-Shiller-style decomposition. Two GS-disciplined specifications fix
-this: a regime model with $\sigma_{z,t}^2$ keyed to NBER recessions,
-and a proxy model with $\sigma_{z,t}^2$ scaling exponentially in log
-NYSE turnover. The GS-filtered fundamental paths are visibly smoother
-than the observed $p_t$ --- attributing $\sim 0.4$--$0.5$ log units of
-the dot-com peak and the early-1980s trough to noise trading --- and
-deliver a sharp form of the \citet{grossman1980impossibility} paradox:
-in high-turnover months, $\sigma_{z,t}^{2}$ rises but $R_t^{GS}$
-\emph{falls}, because the equilibrium price coefficient $\alpha_{v,t}$
-amplifies fast enough that the rescaled price signal becomes cleaner.
+equilibrium with a Kalman filter to decompose an observed asset price
+into a persistent fundamental and a non-fundamental noise-trading
+component. A constant-variance Kalman benchmark is weakly identified
+and recovers no Shiller-style decomposition. Imposing the GS
+measurement equation, with noise-trader variance tied either to a
+regime indicator or to a continuous trading-activity proxy, restores
+identification and produces a smoothed fundamental that is visibly
+less volatile than the price. The framework further delivers a sharp
+form of the \citet{grossman1980impossibility} paradox: when noise-trader
+variance rises, the GS-implied measurement variance falls, because the
+equilibrium price coefficient on the fundamental amplifies fast enough
+that the rescaled price signal becomes cleaner.
 
 \smallskip
 \noindent\textbf{Keywords:} Grossman--Stiglitz; Kalman filter;
-noisy rational expectations; excess volatility; weak identification.
+noisy rational expectations; excess volatility. \\
 \quad
 \textbf{JEL:} G12, G14, D82, C32, C11.
 \end{abstract}
@@ -182,27 +178,24 @@ variance $R_t^{GS}$. We then apply the Kalman filter
 $\{v_t\}$ from the observed price series.
 
 The empirical content of the framework lives in how noise-trader
-variance $\sigma_{z,t}^2$ is allowed to vary over time, because
-$\sigma_{z,t}^2$ propagates through the GS equilibrium price
-coefficients into the measurement variance and hence into the Kalman
-gain. We compare three nested specifications. The \emph{vanilla
-Kalman} fixes $R$ as a freely estimated constant and does not impose
-the GS structure; it serves as a diagnostic. The \emph{regime-based
-GS-Kalman} lets $\sigma_{z,t}^2$ take two values keyed off an observed
-regime indicator $D_t \in \{0,1\}$ (an NBER recession dummy in the
-baseline). The \emph{proxy-based GS-Kalman} sets
-$\sigma_{z,t}^2 = \sigma_{z,0}^2 \exp(c\, q_t)$ for an observed proxy
-$q_t$ (demeaned log NYSE turnover) and estimates the scalar scaling
-factor $c$ from the data.
+variance is allowed to vary over time, since this determines the
+informativeness of the price signal and hence how aggressively the
+filter updates the latent fundamental. We compare three nested
+specifications. The \emph{vanilla Kalman} treats the measurement
+variance as a freely estimated constant and does not impose the GS
+structure; it serves as a diagnostic. The two GS specifications
+discipline the measurement variance through the equilibrium and
+differ only in how noise-trader variance is allowed to vary over time:
+the \emph{regime-based GS-Kalman} ties it to a binary recession
+indicator, while the \emph{proxy-based GS-Kalman} scales it
+exponentially in a continuous trading-activity proxy.
 
-The vanilla benchmark is uninformative: maximum likelihood drives $R$ to
-its lower bound, so the filtered fundamental tracks the observed price
-one-for-one and no variance decomposition is recovered. We interpret this
-as weak identification of a constant-$R$ filter on a near-unit-root
-price--dividend ratio, and use it to motivate the GS specifications. The
-regime and proxy models avoid the degeneracy by exporting time variation
+The vanilla benchmark plays a diagnostic role, asking whether prices
+alone can identify a fundamental--noise decomposition without imposing
+GS structure. The regime and proxy specifications then tie time variation
 in noise-trader intensity to observed data ($D_t$ and $q_t$ respectively),
-without requiring latent-state filtering of an unobserved noise process.
+so the structural Shiller-style decomposition is recovered without
+filtering an additional latent noise process.
 
 This connects directly to the \citet{shiller1981do} excess-volatility
 puzzle. The smoothed fundamental from the GS-disciplined specifications
@@ -298,7 +291,7 @@ within-period agents do not see:
   \label{eq:transition}
 \end{equation}
 
-\subsection{Vanilla Kalman (diagnostic)}
+\subsection{Vanilla Kalman}
 \label{sec:vanilla}
 
 The benchmark is one-state linear-Gaussian with constant observation
@@ -460,9 +453,9 @@ $p_t$ one-for-one, so the vanilla model recovers no Shiller-style
 decomposition.
 
 We read this as weak identification on a near-unit-root price series:
-two parameter configurations --- a high-$\rho_v$, low-$R$ all-fundamental
+two parameter configurations (a high-$\rho_v$, low-$R$ all-fundamental
 configuration, and a lower-$\rho_v$, higher-$R$ partial-noise
-configuration --- both reproduce a near-AR(1) prediction error, but the
+configuration) both reproduce a near-AR(1) prediction error, but the
 persistent configuration has a slight edge on long-run autocorrelation,
 so the optimizer walks down the ridge until $R$ hits its bound. The
 filtered fundamental then mechanically tracks $p_t$ and the model has
@@ -478,7 +471,7 @@ ratio \citep[][among others]{cochrane2008dog}. As $\rho_v$ approaches
 unity, the Kalman innovation $\nu_t$ becomes nearly white and any
 i.i.d.\ measurement noise $u_t$ is observationally close to a
 contribution to $\xi_t$, so the data cannot cleanly separate the two
-variances --- a familiar pile-up problem in unobserved-components
+variances, a familiar pile-up problem in unobserved-components
 models with a near-non-stationary state \citep{stock1998median}.
 (ii) \emph{One observation series, two variances.} Identifying both
 $\sigma_\xi^{2}$ and $R$ from a single scalar series requires the
@@ -489,14 +482,14 @@ is essentially indistinguishable from
 $\gamma(k) \approx \tilde\rho_v^{|k|}\tilde\sigma_v^{2}$ for a slightly
 less persistent state, so the likelihood is near-flat in the relevant
 direction. (iii) \emph{No external moment.} Without a second observable
-that loads on either component --- e.g.\ a dividend, a turnover proxy,
-or a sentiment index --- the model has no source of cross-sectional
-identification, and the optimizer has nothing to push it away from the
-$R \to 0$ corner. The GS specifications resolve all three issues at
-once: $R_t^{GS}$ is structurally bounded away from zero through the
-equilibrium price coefficients, and $\sigma_{z,t}^{2}$ is tied to an
-external observable ($D_t$ or $q_t$) that loads on the noise component
-through the GS measurement equation.
+that loads on either component, for example a dividend, a turnover
+proxy, or a sentiment index, the model has no source of
+cross-sectional identification, and the optimizer has nothing to push
+it away from the $R \to 0$ corner. The GS specifications resolve all
+three issues at once: $R_t^{GS}$ is structurally bounded away from
+zero through the equilibrium price coefficients, and
+$\sigma_{z,t}^{2}$ is tied to an external observable ($D_t$ or $q_t$)
+that loads on the noise component through the GS measurement equation.
 
 \subsection{Regime and proxy GS-Kalman fits}
 
@@ -535,15 +528,15 @@ The regime model returns
 $\widehat\sigma_{z,L}^2 = 44.6$ and $\widehat\sigma_{z,H}^2 = 44.7$:
 the recession--expansion contrast is quantitatively negligible. Read
 economically, this says noise-trader variance is \emph{not} driven by
-the macroeconomic regime --- the NBER label is too coarse to track the
-dimension along which $\sigma_{z,t}^2$ actually moves --- which is what
+the macroeconomic regime (the NBER label is too coarse to track the
+dimension along which $\sigma_{z,t}^2$ actually moves), which is what
 motivates a continuous trading-activity proxy. The proxy model returns
 $\widehat\sigma_{z,0}^2 = 44.9$ and $\widehat c = 0.090$, positive but
 modest, with $\sigma_{z,t}^2$ varying in roughly $[39,51]$ over the
 in-sample range $q_t \in [-1.5,1.5]$ ($\pm 15\%$ around baseline).
 
 \Cref{fig:RtKt} shows the implied $R_t$ and $K_t$. The vanilla $R$
-is constant and small; the vanilla gain sits near unity --- the filter
+is constant and small; the vanilla gain sits near unity, so the filter
 trusts the price almost completely. The regime $R_t^{GS}$ is
 essentially constant given $\widehat\sigma_{z,L}^2 \approx
 \widehat\sigma_{z,H}^2$; the proxy $R_t^{GS}$ tracks turnover, elevated
@@ -623,15 +616,15 @@ $\alpha_{z,t}/\alpha_{v,t}$ collapses faster than $\sigma_{z,t}^2$
 grows and the product $(\alpha_{z,t}/\alpha_{v,t})^2 \sigma_{z,t}^2$
 falls. Economically, when noise-trader cover is large, informed agents face
 less informational competition and trade more aggressively on their
-signals --- exactly the strategic-trading channel of
-\citet{kyle1985continuous} --- so the equilibrium price coefficient
+signals, exactly the strategic-trading channel of
+\citet{kyle1985continuous}, so the equilibrium price coefficient
 $\alpha_{v,t}$ on the fundamental blows up, and the rescaled signal
 $y_t = (p_t-\alpha_{0,t})/\alpha_{v,t}$ becomes \emph{cleaner} even
 though the unscaled $p_t$ becomes noisier. The naive intuition is right
 about $\var(p_t)$ but wrong about $\var(y_t)$, which is the object the
 filter actually sees. This is a sharp form of the
 \citet{grossman1980impossibility} information paradox: the canonical
-naive validation test --- ``does $R_t^{GS}$ rise in recessions?'' ---
+naive validation test, ``does $R_t^{GS}$ rise in recessions?'',
 asks the wrong question.
 
 \subsection{Sensitivity to the informed share \texorpdfstring{$\lambda$}{lambda}}
@@ -659,7 +652,7 @@ baseline. The mean gain $\overline{K_t}$ rises by a factor of $4.7$
 across the $\lambda$ grid while $\overline{R_t^{GS}}$ barely moves,
 because higher $\lambda$ lets $\widehat\rho_v$ move off its lower
 bound ($0.943$ at $\lambda=0.7$ vs.\ $0.850$ otherwise), raising
-$P_{t\mid t-1}$ and hence $K_t$ --- the filter's level of trust in the
+$P_{t\mid t-1}$ and hence $K_t$, so the filter's level of trust in the
 price is largely a $\lambda$-calibration artefact. Log-likelihood is
 monotonically decreasing in $\lambda$, but at $\lambda=0.3$ the proxy
 channel collapses, so the empirical content of the proxy specification
@@ -669,8 +662,8 @@ Two pieces of economic intuition help read these patterns. First, why
 is the time variation in $R_t^{GS}$ (governed by $\widehat c$)
 concentrated at $\lambda = 0.5$ and absent at $\lambda \in
 \{0.3,0.7\}$? When the market is unambiguously dominated by one type
-of trader --- either mostly uninformed ($\lambda$ low) or mostly
-informed ($\lambda$ high) --- agents already know what a given price
+of trader, either mostly uninformed ($\lambda$ low) or mostly
+informed ($\lambda$ high), agents already know what a given price
 move ``means'': it is mostly noise, or mostly information, more or
 less regardless of the realized $\sigma_{z,t}^{2}$. The mapping from
 $\sigma_{z,t}^{2}$ into the rescaled signal-to-noise ratio
@@ -685,7 +678,7 @@ $\overline{K_t}$ rise monotonically in $\lambda$? More informed agents
 in the population means the equilibrium price aggregates more private
 signal per unit of noise-trader cover, so the GS-rescaled price is a
 genuinely better signal of $v_t$. The filter responds by taking that
-signal more seriously --- $K_t$ is mechanically higher --- which
+signal more seriously, so $K_t$ is mechanically higher, which
 matches the standard reading of the GS price-informativeness channel
 and is what an econometrician with a more transparent market should
 expect to see.
@@ -706,8 +699,8 @@ expect to see.
 \end{figure}
 
 The figure is where the Shiller puzzle shows up. The vanilla path
-absorbs the entire history into the fundamental --- by construction
---- and so reproduces the puzzle rather than addressing it: prices are
+absorbs the entire history into the fundamental, by construction,
+and so reproduces the puzzle rather than addressing it: prices are
 mechanically declared to be fundamentals. The GS-disciplined paths
 instead attribute a quantitatively meaningful share of $p_t$ to noise
 trading. The proxy filter peaks in 2000 at $\hat v \approx 4.05$
@@ -716,9 +709,9 @@ dot-com peak as non-fundamental; the regime filter attributes more,
 peaking near $3.90$. The 1980--82 trough ($p_t\approx 2.80$) is
 similarly cushioned, with the GS-filtered fundamentals at
 $3.20$--$3.35$. Read structurally, the GS fundamental behaves the way
-the Shiller decomposition argues it should --- smoother than the price,
-with high-amplitude swings absorbed into the non-fundamental component
---- and the magnitudes here put a structural number on ``how much
+the Shiller decomposition argues it should (smoother than the price,
+with high-amplitude swings absorbed into the non-fundamental component),
+and the magnitudes here put a structural number on ``how much
 excess volatility'': of order half a log unit at the dot-com peak and
 the early-1980s trough.
 
@@ -750,9 +743,9 @@ strictly positive and to scale with $\sigma_{z,t}^2$ through the
 equilibrium price coefficients, at the cost of a worse statistical
 fit than the (degenerate) vanilla benchmark. The price likelihood
 still prefers a nearly constant $\sigma_{z,t}^2$ even after GS is
-imposed --- $\widehat\sigma_{z,L}^2 \approx \widehat\sigma_{z,H}^2$
+imposed ($\widehat\sigma_{z,L}^2 \approx \widehat\sigma_{z,H}^2$
 in the regime model, and $\widehat c = 0.090$ in the proxy model
-gives only a $\pm 15\%$ in-sample band on $\sigma_{z,t}^2$ --- so the
+gives only a $\pm 15\%$ in-sample band on $\sigma_{z,t}^2$), so the
 empirical content of the time variation is modest. The substantive
 finding is the GS comparative static of $R_t^{GS}$ in $\sigma_{z,t}^2$
 documented in \Cref{sec:gs_paradox}, which reverses the naive sign and
@@ -760,7 +753,7 @@ makes the canonical recession-validation test the wrong test.
 
 Three caveats. The framework is a sequence of static GS equilibria
 observed by an econometrician, not a fully dynamic noisy
-rational-expectations equilibrium --- the AR(1) law of motion is
+rational-expectations equilibrium; the AR(1) law of motion is
 imposed by the outer filter, not internalized by the agents.
 Linearity relies on CARA preferences and Gaussian shocks; CRRA or
 non-Gaussian extensions would break the closed-form state-space
@@ -775,15 +768,15 @@ framework and recursive Kalman filtering by treating each period as a
 one-shot static GS economy whose price coefficients deliver a
 GS-implied measurement equation for an outer Kalman filter. On
 monthly U.S.\ data, the vanilla constant-$R$ Kalman is weakly
-identified --- $\widehat R$ at its lower bound, the filtered
+identified: $\widehat R$ at its lower bound, the filtered
 fundamental tracking the price one-for-one, and no Shiller-style
 variance decomposition recovered. Two GS-disciplined alternatives
 fix the degeneracy: a regime model keyed to NBER recessions, and a
 proxy model scaling $\sigma_{z,t}^2$ exponentially in log NYSE
 turnover. The empirical content is twofold. First, the GS-filtered
-fundamental paths are visibly smoother than the observed price ---
-absorbing roughly half a log unit of the dot-com peak and the
-early-1980s trough into the noise-trader component --- so the
+fundamental paths are visibly smoother than the observed price
+(absorbing roughly half a log unit of the dot-com peak and the
+early-1980s trough into the noise-trader component), so the
 structural Shiller decomposition is recovered, but only because the
 GS measurement equation rules out the corner $R_t^{GS}\to 0$ that
 the price likelihood would otherwise prefer. Second, the GS
@@ -793,17 +786,17 @@ amplifies fast enough that the rescaled price signal becomes cleaner.
 This is a sharp form of the \citet{grossman1980impossibility} paradox.
 
 The natural next step is to bring \emph{additional moment conditions}
-beyond the price likelihood. The informed share $\lambda$ --- the deep
+beyond the price likelihood. The informed share $\lambda$ (the deep
 parameter to which our results are most fragile, and the one prices
-alone cannot identify --- should be pinned down externally from the
+alone cannot identify) should be pinned down externally from the
 institutional vs.\ household equity-holdings split in the Federal
 Reserve Flow of Funds (L.223), the institutional/individual
 sub-indices of the Yale--Shiller investor-confidence surveys, or the
 AAII Investor Sentiment series, each a direct read on the share of
 price-setting capital held by plausibly informed agents. The level
 $\sigma_{z,0}^{2}$ and proxy scaling $c$ should in turn be disciplined
-by a second moment of trading activity --- a realized-variance series
-(post-1990 high-frequency RV, or VIX as a short-horizon proxy),
+by a second moment of trading activity, such as a realized-variance
+series (post-1990 high-frequency RV, or VIX as a short-horizon proxy),
 bid--ask spreads, or order-flow imbalance from TAQ-style microstructure
 data. Stacking these as extra moment equations in a GMM/MLE objective
 would identify $\lambda$ exogenously and let the data discriminate
@@ -812,10 +805,18 @@ turning the comparative static of \Cref{sec:gs_paradox} into a
 quantitative test of an exogenously parameterized GS mapping rather
 than a property of a price-only fit.
 
-\appendix
+% ---------- References ----------
+\bibliography{references}
 
-\section{Complete estimation results}
+\appendix
+\renewcommand{\thesection}{}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+
+\section*{Appendix}
 \label{app:results}
+\addcontentsline{toc}{section}{Appendix}
+
+\subsection{Complete estimation results}
 
 \Cref{tab:full_estimates} consolidates the maximum-likelihood point
 estimates for the three baseline specifications (vanilla, regime, proxy),
@@ -895,8 +896,5 @@ across the $\lambda \in \{0.3,0.5,0.7\}$ grid summarized in
   \end{tablenotes}
   \end{threeparttable}
 \end{table}
-
-% ---------- References ----------
-\bibliography{references}
 
 \end{document}
